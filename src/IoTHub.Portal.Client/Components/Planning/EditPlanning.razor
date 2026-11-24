@@ -269,7 +269,7 @@
     public string defaultDeviceModel { get; set; } = "Choose a Device Model";
 
     public IEnumerable<IDeviceModel> DeviceModels = new List<IDeviceModel>();
-    Dictionary<string, List<DeviceModelCommandDto>> CommandDictionary = new Dictionary<string, List<DeviceModelCommandDto>>();
+    Dictionary<string, List<DeviceModelCommandDto>> CommandDictionary = new();
 
     private bool isProcessing;
 
@@ -424,7 +424,7 @@
         for (var i = 0; i < deviceModelList.Count; i++)
         {
             var deviceModel = deviceModelList[i];
-            var commandList = commandListResults[i];
+            var commandList = commandListResults[i].OrderBy(command => command.Name).ToList();
 
             if (commandList.Count == 0) continue;
             CommandDictionary.Add(deviceModel.Name, new List<DeviceModelCommandDto>(commandList));
