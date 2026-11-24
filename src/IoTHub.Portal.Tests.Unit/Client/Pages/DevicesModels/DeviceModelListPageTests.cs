@@ -283,6 +283,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
 
             // Assert
             cut.WaitForAssertion(() => Assert.AreEqual(3, cut.FindAll("tr").Count));
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Description asc".Equals(x.OrderBy.First()))), Times.Once));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -313,11 +315,18 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
 
             var cut = RenderComponent<DeviceModelListPage>();
 
+            // Assert initial ordering before changing the sort.
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Name asc".Equals(x.OrderBy.First()))), Times.Once));
+
             // Act
+            cut.WaitForElement("#NameLabel").Click();
             cut.WaitForElement("#NameLabel").Click();
             cut.WaitForElement("#NameLabel").Click();
 
             // Assert
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Name asc".Equals(x.OrderBy.First()))), Times.Exactly(2)));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 

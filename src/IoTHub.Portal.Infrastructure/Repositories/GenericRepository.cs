@@ -86,7 +86,7 @@ namespace IoTHub.Portal.Infrastructure.Repositories
 
             var ordering = orderBy?.Any() == true ? string.Join(",", orderBy) : null;
 
-            query = !string.IsNullOrWhiteSpace(ordering) ? query.OrderBy(ordering) : query.OrderBy(a => a.Id);
+            query = OrderQuery(query, ordering);
 
             var count = await query
                 .AsNoTracking()
@@ -98,6 +98,11 @@ namespace IoTHub.Portal.Infrastructure.Repositories
                 .ToDynamicListAsync<T>(cancellationToken: cancellationToken);
 
             return new PaginatedResult<T>(items, count, pageNumber, pageSize);
+        }
+
+        protected virtual IOrderedQueryable<T> OrderQuery(IQueryable<T> query, string? ordering)
+        {
+            return !string.IsNullOrWhiteSpace(ordering) ? query.OrderBy(ordering) : query.OrderBy(a => a.Id);
         }
 
         public async Task<int> CountAsync(Expression<Func<T, bool>>? expression = null, CancellationToken cancellationToken = default)
