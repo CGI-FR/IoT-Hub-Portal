@@ -78,6 +78,43 @@ namespace IoTHub.Portal.Tests.Unit.Server.Services
             MockRepository.VerifyAll();
         }
 
+        [TestCase(null, "2,3,1,4,0")]
+        [TestCase("", "2,3,1,4,0")]
+        [TestCase("Name asc", "2,3,1,4,0")]
+        [TestCase("name DESC", "0,4,1,2,3")]
+        [TestCase("Name asc, Id desc", "3,2,1,4,0")]
+        [TestCase("Name asc, DeviceModel.Name desc, Id desc", "3,2,1,4,0")]
+        [TestCase("IsEnabled desc, Name desc", "0,4,2,1,3")]
+        [TestCase("IsEnabled desc, Id desc", "4,2,0,3,1")]
+        public async Task GetDevices_SortByName_IgnoresCaseAcrossPages(string orderBy, string expectedIds)
+        {
+            var model = new DeviceModel { Id = "model", Name = "Model", Labels = new List<Label>() };
+            var devices = new[]
+            {
+                new Device { Id = "0", Name = "Zebra", IsEnabled = true, DeviceModel = model, Labels = new List<Label>() },
+                new Device { Id = "1", Name = "beta", IsEnabled = false, DeviceModel = model, Labels = new List<Label>() },
+                new Device { Id = "2", Name = "alpha", IsEnabled = true, DeviceModel = model, Labels = new List<Label>() },
+                new Device { Id = "3", Name = "ALPHA", IsEnabled = false, DeviceModel = model, Labels = new List<Label>() },
+                new Device { Id = "4", Name = "Camel", IsEnabled = true, DeviceModel = model, Labels = new List<Label>() }
+            };
+            await DbContext.AddRangeAsync(devices);
+            _ = await DbContext.SaveChangesAsync();
+
+            _ = this.mockDeviceModelImageManager.Setup(manager => manager.GetDeviceModelImageAsync(It.IsAny<string>()).Result)
+                .Returns(DeviceModelImageOptions.DefaultImage);
+
+            var actualIds = new List<string>();
+            for (var page = 0; page < 3; page++)
+            {
+                var result = await this.deviceService.GetDevices(pageNumber: page, pageSize: 2, orderBy: orderBy == null ? null : new[] { orderBy });
+                _ = result.TotalCount.Should().Be(5);
+                actualIds.AddRange(result.Data.Select(device => device.DeviceID));
+            }
+
+            _ = actualIds.Should().Equal(expectedIds.Split(','));
+            MockRepository.VerifyAll();
+        }
+
         [Test]
         public async Task GetDevices_CustomFilter_ReturnsExpectedDevices()
         {

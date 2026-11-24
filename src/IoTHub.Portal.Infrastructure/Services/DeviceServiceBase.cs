@@ -80,9 +80,7 @@ namespace IoTHub.Portal.Infrastructure.Services
 
             var ordering = deviceListFilter.OrderBy?.Any() == true ? string.Join(",", deviceListFilter.OrderBy) : null;
 
-            var query = this.portalDbContext.Devices
-                .Where(devicePredicate)
-                .OrderBy(!string.IsNullOrWhiteSpace(ordering) ? ordering : nameof(IDevice.Id))
+            var query = OrderDevices(this.portalDbContext.Devices.Where(devicePredicate), ordering)
                 .Include(device => device.Labels);
 
             var resultCount = await query
@@ -125,6 +123,55 @@ namespace IoTHub.Portal.Infrastructure.Services
             });
 
             return new PaginatedResult<DeviceListItem>(devices, resultCount);
+        }
+
+        private static IOrderedQueryable<Device> OrderDevices(IQueryable<Device> devices, string? ordering)
+        {
+            var ordered = devices.OrderBy(string.IsNullOrWhiteSpace(ordering) ? nameof(Device.Name) : ordering);
+            // Rewrite only ordering keys, leaving filters and other dynamic sort expressions unchanged.
+            var normalizer = new DeviceNameOrderNormalizer();
+            var expression = normalizer.Visit(ordered.Expression);
+
+            return normalizer.HasNameOrder
+                ? ((IOrderedQueryable<Device>)ordered.Provider.CreateQuery<Device>(expression)).ThenBy(device => device.Id)
+                : ordered;
+        }
+
+        private sealed class DeviceNameOrderNormalizer : ExpressionVisitor
+        {
+            public bool HasNameOrder { get; private set; }
+
+            protected override Expression VisitMethodCall(MethodCallExpression node)
+            {
+                if (node.Method.DeclaringType != typeof(Queryable) ||
+                    (node.Method.Name != nameof(Queryable.OrderBy) && node.Method.Name != nameof(Queryable.OrderByDescending) &&
+                     node.Method.Name != nameof(Queryable.ThenBy) && node.Method.Name != nameof(Queryable.ThenByDescending)))
+                {
+                    return node;
+                }
+
+                var source = Visit(node.Arguments[0]);
+                var nameVisitor = new DeviceNameExpressionNormalizer();
+                var key = nameVisitor.Visit(node.Arguments[1]);
+                this.HasNameOrder |= nameVisitor.HasNameOrder;
+                return node.Update(node.Object, new[] { source, key });
+            }
+        }
+
+        private sealed class DeviceNameExpressionNormalizer : ExpressionVisitor
+        {
+            public bool HasNameOrder { get; private set; }
+
+            protected override Expression VisitMember(MemberExpression node)
+            {
+                if (node.Expression is ParameterExpression parameter && parameter.Type == typeof(Device) && node.Member.Name == nameof(Device.Name))
+                {
+                    this.HasNameOrder = true;
+                    return Expression.Call(node, nameof(string.ToLower), Type.EmptyTypes);
+                }
+
+                return base.VisitMember(node);
+            }
         }
 
         public abstract Task<TDto> GetDevice(string deviceId);
