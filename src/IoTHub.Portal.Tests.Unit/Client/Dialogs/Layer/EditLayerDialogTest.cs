@@ -482,5 +482,142 @@ namespace IoTHub.Portal.Tests.Unit.Client.Dialogs.Layer
                 _ = infoAlert.Should().BeNull();
             });
         }
+
+        [Test]
+        public async Task EditLayerDialog_SortOnSelectionColumn_ShouldOrderBySelectedState()
+        {
+            // Arrange
+            var expectedLayerDto = new LayerDto
+            {
+                Id = "layer-123",
+                Name = "Test Layer"
+            };
+
+            var mockDeviceModel = new DeviceModelDto
+            {
+                ModelId = Guid.NewGuid().ToString(),
+                Name = "Test Model"
+            };
+
+            var selectedDevice = new DeviceListItem
+            {
+                DeviceID = "device-selected",
+                DeviceName = "A selected device",
+                DeviceModelId = mockDeviceModel.ModelId,
+                Image = "image.png",
+                LayerId = expectedLayerDto.Id
+            };
+
+            var unselectedDevice = new DeviceListItem
+            {
+                DeviceID = "device-unselected",
+                DeviceName = "B unselected device",
+                DeviceModelId = mockDeviceModel.ModelId,
+                Image = "image.png"
+            };
+
+            _ = this.mockDeviceClientService.Setup(service =>
+                    service.GetDevices("api/devices?pageSize=10000"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem>
+                {
+                    Items = new[] { selectedDevice, unselectedDevice },
+                    TotalItems = 2
+                });
+
+            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(It.IsAny<DeviceModelFilter>()))
+                .ReturnsAsync(new PaginationResult<DeviceModelDto>
+                {
+                    Items = new List<DeviceModelDto> { mockDeviceModel }
+                });
+
+            var cut = RenderComponent<MudDialogProvider>();
+            var service = Services.GetService<IDialogService>() as DialogService;
+
+            var parameters = new DialogParameters
+            {
+                {"InitLayer", expectedLayerDto},
+                {"LayerList", new HashSet<LayerHash>()}
+            };
+
+            _ = await cut.InvokeAsync(() => service?.Show<EditLayerDialog>(string.Empty, parameters));
+            cut.WaitForState(() => cut.FindAll("table tbody tr").Count == 2);
+
+            // Act - sort ascending on the selection column (unselected first)
+            cut.Find("table thead th:first-child .sortable-column-header, table thead th:first-child button").Click();
+
+            // Assert
+            cut.WaitForAssertion(() =>
+            {
+                var rows = cut.FindAll("table tbody tr");
+                _ = rows[0].TextContent.Should().Contain("B unselected device");
+                _ = rows[1].TextContent.Should().Contain("A selected device");
+            });
+        }
+
+        [Test]
+        public async Task EditLayerDialog_InitialSort_ShouldOrderByDeviceNameAscending()
+        {
+            // Arrange
+            var expectedLayerDto = new LayerDto
+            {
+                Id = "layer-123",
+                Name = "Test Layer"
+            };
+
+            var mockDeviceModel = new DeviceModelDto
+            {
+                ModelId = Guid.NewGuid().ToString(),
+                Name = "Test Model"
+            };
+
+            var secondDevice = new DeviceListItem
+            {
+                DeviceID = "device-b",
+                DeviceName = "B device",
+                DeviceModelId = mockDeviceModel.ModelId,
+                Image = "image.png"
+            };
+
+            var firstDevice = new DeviceListItem
+            {
+                DeviceID = "device-a",
+                DeviceName = "A device",
+                DeviceModelId = mockDeviceModel.ModelId,
+                Image = "image.png"
+            };
+
+            _ = this.mockDeviceClientService.Setup(service =>
+                    service.GetDevices("api/devices?pageSize=10000"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem>
+                {
+                    Items = new[] { secondDevice, firstDevice },
+                    TotalItems = 2
+                });
+
+            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(It.IsAny<DeviceModelFilter>()))
+                .ReturnsAsync(new PaginationResult<DeviceModelDto>
+                {
+                    Items = new List<DeviceModelDto> { mockDeviceModel }
+                });
+
+            var cut = RenderComponent<MudDialogProvider>();
+            var service = Services.GetService<IDialogService>() as DialogService;
+            var parameters = new DialogParameters
+            {
+                {"InitLayer", expectedLayerDto},
+                {"LayerList", new HashSet<LayerHash>()}
+            };
+
+            _ = await cut.InvokeAsync(() => service?.Show<EditLayerDialog>(string.Empty, parameters));
+            cut.WaitForState(() => cut.FindAll("table tbody tr").Count == 2);
+
+            // Assert
+            cut.WaitForAssertion(() =>
+            {
+                var rows = cut.FindAll("table tbody tr");
+                _ = rows[0].TextContent.Should().Contain("A device");
+                _ = rows[1].TextContent.Should().Contain("B device");
+            });
+        }
     }
 }
