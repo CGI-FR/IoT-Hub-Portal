@@ -41,7 +41,7 @@
                                  QuickFilter="QuickFilter">
                         <Columns>
                             <SelectColumn T="DeviceListItem" />
-                            <TemplateColumn Resizable="false">
+                            <TemplateColumn Resizable="false" Filterable="false" Sortable="false">
                                 <CellTemplate>
                                     <img src="@context.Item.Image" alt="@context.Item.DeviceName illustration" width="100%" />
                                 </CellTemplate>
