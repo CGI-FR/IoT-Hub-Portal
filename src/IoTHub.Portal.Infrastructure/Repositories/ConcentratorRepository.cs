@@ -8,5 +8,10 @@ namespace IoTHub.Portal.Infrastructure.Repositories
         public ConcentratorRepository(PortalDbContext context) : base(context)
         {
         }
+
+        protected override IOrderedQueryable<Concentrator> OrderQuery(IQueryable<Concentrator> query, string? ordering)
+        {
+            return NameOrdering.Apply(query, ordering);
+        }
     }
 }
