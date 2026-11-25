@@ -76,7 +76,7 @@
                                         @if (!string.IsNullOrEmpty(context.Item.LayerId) && context.Item.LayerId != InitLayer.Id)
                                         {
                                             <MudTooltip RootClass="d-flex align-center ml-1"
-                                                        Text="This device is already on another layer">
+                                                        Text="@GetLayerName(context.Item.LayerId)">
                                                 <MudIcon Color="Color.Info" Icon="@Icons.Material.Filled.Info" />
                                             </MudTooltip>
                                         }
@@ -279,6 +279,27 @@
     {
         deviceNameFilter = value;
         StateHasChanged();
+    }
+
+    private string GetLayerName(string? layerId)
+    {
+        var layer = FindLayer(LayerList, layerId);
+        return $"This device is already on layer « {layer?.LayerData.Name ?? layerId} »";
+    }
+
+    private static LayerHash? FindLayer(IEnumerable<LayerHash> layers, string? layerId)
+    {
+        foreach (var layer in layers)
+        {
+            if (layer.LayerData.Id == layerId)
+                return layer;
+
+            var childLayer = FindLayer(layer.Children, layerId);
+            if (childLayer is not null)
+                return childLayer;
+        }
+
+        return null;
     }
 
     private string GetDeviceModelName(string deviceModelId)
