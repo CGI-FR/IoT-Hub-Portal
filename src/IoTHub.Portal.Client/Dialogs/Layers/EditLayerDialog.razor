@@ -40,7 +40,24 @@
                                  RowsPerPage="10"
                                  QuickFilter="QuickFilter">
                         <Columns>
-                            <SelectColumn T="DeviceListItem" />
+                            <TemplateColumn T="DeviceListItem"
+                                            Tag="@("select-column")"
+                                            Resizable="false"
+                                            Filterable="false"
+                                            ShowColumnOptions="false"
+                                            Sortable="true"
+                                            SortBy="@(device => selectedDevices.Contains(device))">
+                                <HeaderTemplate>
+                                    <div class="d-flex justify-center" @onclick="@(() => { })" @onclick:stopPropagation="true">
+                                        <MudCheckBox T="bool" Value="@context.IsAllSelected" ValueChanged="@context.Actions.SetSelectAllAsync" />
+                                    </div>
+                                </HeaderTemplate>
+                                <CellTemplate>
+                                    <div class="d-flex justify-center">
+                                        <MudCheckBox T="bool" Value="@context.IsSelected" ValueChanged="@context.Actions.SetSelectedItemAsync" />
+                                    </div>
+                                </CellTemplate>
+                            </TemplateColumn>
                             <TemplateColumn Resizable="false" Filterable="false" Sortable="false">
                                 <CellTemplate>
                                     <img src="@context.Item.Image" alt="@context.Item.DeviceName illustration" width="100%" />
@@ -49,7 +66,10 @@
                             <PropertyColumn Property="device => GetDeviceModelName(device.DeviceModelId)"
                                             Title="Device model"
                                             Sortable="true" />
-                            <TemplateColumn Title="Device name" Sortable="true">
+                            <TemplateColumn Title="Device name"
+                                            Sortable="true"
+                                            SortBy="@(device => device.DeviceName)"
+                                            InitialDirection="SortDirection.Ascending">
                                 <CellTemplate>
                                     <MudText Class="d-flex align-center">
                                         @context.Item.DeviceName
