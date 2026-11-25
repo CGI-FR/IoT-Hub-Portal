@@ -632,7 +632,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Components.Planning
             var mockPrincipalLayer = new LayerDto
             {
                 Id = Guid.NewGuid().ToString(),
-                Name = Guid.NewGuid().ToString(),
+                Name = "Principal Layer",
                 Planning = null,
                 Father = null
             };
@@ -640,7 +640,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Components.Planning
             var mockSubLayer1 = new LayerDto
             {
                 Id = Guid.NewGuid().ToString(),
-                Name = Guid.NewGuid().ToString(),
+                Name = "Sublayer A",
                 Planning = mockPlanning.Id,
                 Father = mockPrincipalLayer.Id
             };
@@ -648,7 +648,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Components.Planning
             var mockSubLayer2 = new LayerDto
             {
                 Id = Guid.NewGuid().ToString(),
-                Name = Guid.NewGuid().ToString(),
+                Name = "Sublayer B",
                 Planning = Guid.NewGuid().ToString(),
                 Father = mockPrincipalLayer.Id
             };
