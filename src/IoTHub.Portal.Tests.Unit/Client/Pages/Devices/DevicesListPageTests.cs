@@ -1,4 +1,4 @@
-// Copyright (c) CGI France. All rights reserved.
+﻿// Copyright (c) CGI France. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
@@ -64,8 +64,9 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
 
             // Assert
-            cut.WaitForAssertion(() => cut.Find(".mud-expansion-panels .mud-expand-panel .mud-expand-panel-header .mud-expand-panel-text").TextContent.Should().Be("Search panel"));
-            cut.WaitForAssertion(() => cut.Find(".mud-expansion-panels .mud-expand-panel").ClassList.Should().NotContain("Search panel should be collapsed"));
+            cut.WaitForAssertion(() => cut.FindAll(".mud-expansion-panels").Count.Should().Be(0));
+            cut.WaitForAssertion(() => cut.FindAll("table thead #searchID").Count.Should().Be(1));
+            cut.WaitForAssertion(() => cut.FindAll("table thead #ModelId").Count.Should().Be(1));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(1));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
@@ -137,11 +138,20 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         }
 
         [Test]
-        public async Task WhenResetFilterButtonClickShouldClearFilters()
+        public void TypingInSearchFieldShouldReloadDevicesWithSearchText()
         {
             // Arrange
+            const string searchText = "my-device";
+
             _ = this.mockDeviceClientService.Setup(service =>
                     service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc&modelId="))
+                .ReturnsAsync(new PaginationResult<DeviceListItem>
+                {
+                    Items = Array.Empty<DeviceListItem>()
+                });
+
+            _ = this.mockDeviceClientService.Setup(service =>
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText={searchText}&searchStatus=&searchState=&orderBy=Name asc&modelId="))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -155,21 +165,16 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             _ = this.mockDeviceTagSettingsClientService.Setup(service => service.GetDeviceTags())
                 .ReturnsAsync(new List<DeviceTagDto>());
 
-
             // Act
             var cut = RenderComponent<DeviceListPage>();
+            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
 
-            cut.WaitForElement("#searchID").NodeValue = Guid.NewGuid().ToString();
-            cut.WaitForElement("#searchStatusEnabled").Click();
-
-            cut.WaitForElement("#resetSearch").Click();
-            await Task.Delay(100);
+            cut.WaitForElement("#searchID").Input(searchText);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.IsNull(cut.Find("#searchID").NodeValue));
-            cut.WaitForAssertion(() => Assert.AreEqual("false", cut.Find("#searchStatusEnabled").Attributes["aria-checked"].Value));
-            cut.WaitForAssertion(() => Assert.AreEqual("true", cut.Find("#searchStatusAll").Attributes["aria-checked"].Value));
-
+            cut.WaitForAssertion(() => this.mockDeviceClientService.Verify(service =>
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText={searchText}&searchStatus=&searchState=&orderBy=Name asc&modelId="), Times.Once),
+                TimeSpan.FromSeconds(3));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -328,7 +333,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotBeNullOrEmpty());
-            cut.WaitForAssertion(() => cut.FindAll("tr").Count.Should().Be(2));
+            cut.WaitForAssertion(() => cut.FindAll("tr").Count.Should().Be(3));
 
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
@@ -354,7 +359,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotBeNullOrEmpty());
-            cut.WaitForAssertion(() => cut.FindAll("tr").Count.Should().Be(2));
+            cut.WaitForAssertion(() => cut.FindAll("tr").Count.Should().Be(3));
 
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
@@ -592,6 +597,13 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
 
             _ = this.mockDeviceTagSettingsClientService.Setup(service => service.GetDeviceTags())
                 .ReturnsAsync(new List<DeviceTagDto>());
+
+            _ = this.mockDeviceClientService.Setup(service =>
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc&modelId={expectedDeviceModel.ModelId}"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem>
+                {
+                    Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
+                });
 
             _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => expectedDeviceModel.Name.Equals(x.SearchText, StringComparison.Ordinal))))
                 .ReturnsAsync(new PaginationResult<DeviceModelDto>
