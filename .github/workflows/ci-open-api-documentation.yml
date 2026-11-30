@@ -40,7 +40,7 @@ jobs:
         CloudProvider: Azure
 
     # Upload swagger docs to GitHub
-    - uses: actions/upload-artifact@v6
+    - uses: actions/upload-artifact@v7
       if: success()
       with:
         name: swagger-doc
