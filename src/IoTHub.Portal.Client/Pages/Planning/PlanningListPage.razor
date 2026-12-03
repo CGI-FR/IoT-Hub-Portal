@@ -38,7 +38,7 @@
                         }
                     </ToolBarContent>
                     <HeaderContent>
-                        <MudTh><MudTableSortLabel SortBy="new Func<PlanningDto, object>(x => x.Name)" id="NameLabel">Name</MudTableSortLabel></MudTh>
+                        <MudTh><MudTableSortLabel SortBy="new Func<PlanningDto, object>(x => x.Name?.ToLowerInvariant()!)" id="NameLabel" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel></MudTh>
                         <MudTh>Start</MudTh>
                         <MudTh>End</MudTh>
                         <MudTh>Frequency</MudTh>

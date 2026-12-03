@@ -80,9 +80,7 @@ namespace IoTHub.Portal.Infrastructure.Services
 
             var ordering = deviceListFilter.OrderBy?.Any() == true ? string.Join(",", deviceListFilter.OrderBy) : null;
 
-            var query = this.portalDbContext.Devices
-                .Where(devicePredicate)
-                .OrderBy(!string.IsNullOrWhiteSpace(ordering) ? ordering : nameof(IDevice.Id))
+            var query = NameOrdering.Apply(this.portalDbContext.Devices.Where(devicePredicate), ordering)
                 .Include(device => device.Labels);
 
             var resultCount = await query

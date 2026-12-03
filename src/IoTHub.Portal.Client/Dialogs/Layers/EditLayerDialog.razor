@@ -40,8 +40,25 @@
                                  RowsPerPage="10"
                                  QuickFilter="QuickFilter">
                         <Columns>
-                            <SelectColumn T="DeviceListItem" />
-                            <TemplateColumn Resizable="false">
+                            <TemplateColumn T="DeviceListItem"
+                                            Tag="@("select-column")"
+                                            Resizable="false"
+                                            Filterable="false"
+                                            ShowColumnOptions="false"
+                                            Sortable="true"
+                                            SortBy="@(device => selectedDevices.Contains(device))">
+                                <HeaderTemplate>
+                                    <div class="d-flex justify-center" @onclick="@(() => { })" @onclick:stopPropagation="true">
+                                        <MudCheckBox T="bool" Value="@context.IsAllSelected" ValueChanged="@context.Actions.SetSelectAllAsync" />
+                                    </div>
+                                </HeaderTemplate>
+                                <CellTemplate>
+                                    <div class="d-flex justify-center">
+                                        <MudCheckBox T="bool" Value="@context.IsSelected" ValueChanged="@context.Actions.SetSelectedItemAsync" />
+                                    </div>
+                                </CellTemplate>
+                            </TemplateColumn>
+                            <TemplateColumn Resizable="false" Filterable="false" Sortable="false">
                                 <CellTemplate>
                                     <img src="@context.Item.Image" alt="@context.Item.DeviceName illustration" width="100%" />
                                 </CellTemplate>
@@ -49,14 +66,17 @@
                             <PropertyColumn Property="device => GetDeviceModelName(device.DeviceModelId)"
                                             Title="Device model"
                                             Sortable="true" />
-                            <TemplateColumn Title="Device name" Sortable="true">
+                            <TemplateColumn Title="Device name"
+                                            Sortable="true"
+                                            SortBy="@(device => device.DeviceName)"
+                                            InitialDirection="SortDirection.Ascending">
                                 <CellTemplate>
                                     <MudText Class="d-flex align-center">
                                         @context.Item.DeviceName
                                         @if (!string.IsNullOrEmpty(context.Item.LayerId) && context.Item.LayerId != InitLayer.Id)
                                         {
                                             <MudTooltip RootClass="d-flex align-center ml-1"
-                                                        Text="This device is already on another layer">
+                                                        Text="@GetLayerName(context.Item.LayerId)">
                                                 <MudIcon Color="Color.Info" Icon="@Icons.Material.Filled.Info" />
                                             </MudTooltip>
                                         }
@@ -259,6 +279,27 @@
     {
         deviceNameFilter = value;
         StateHasChanged();
+    }
+
+    private string GetLayerName(string? layerId)
+    {
+        var layer = FindLayer(LayerList, layerId);
+        return $"This device is already on layer « {layer?.LayerData.Name ?? layerId} »";
+    }
+
+    private static LayerHash? FindLayer(IEnumerable<LayerHash> layers, string? layerId)
+    {
+        foreach (var layer in layers)
+        {
+            if (layer.LayerData.Id == layerId)
+                return layer;
+
+            var childLayer = FindLayer(layer.Children, layerId);
+            if (childLayer is not null)
+                return childLayer;
+        }
+
+        return null;
     }
 
     private string GetDeviceModelName(string deviceModelId)
