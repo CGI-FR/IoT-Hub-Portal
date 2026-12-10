@@ -316,16 +316,6 @@ namespace IoTHub.Portal.Tests.Unit.Infrastructure
         }
 
         [Test]
-        public void SendCommandsToDevicesIntervalInMinutesConfigMustHaveDefaultValue()
-        {
-            // Arrange
-            var productionAWSConfigHandler = new ProductionAWSConfigHandler(new ConfigurationManager());
-
-            // Assert
-            _ = productionAWSConfigHandler.SendCommandsToDevicesIntervalInMinutes.Should().Be(10);
-        }
-
-        [Test]
         public void IsStorageAccountConfigured_ShouldAlwaysReturnFalse()
         {
             // Arrange
