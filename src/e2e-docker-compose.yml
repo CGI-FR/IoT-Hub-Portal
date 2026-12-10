@@ -53,6 +53,7 @@ services:
       PortalName: "${PORTALNAME}"
       PostgreSQL__ConnectionString: "${POSTGRESQL__CONNECTIONSTRING}"
       StorageAccount__BlobContainerName: "${STORAGEACCOUNT__BLOBCONTAINERNAME}"
+      TZ: "${TZ:-UTC}"
     depends_on:
       database:
         condition: service_healthy

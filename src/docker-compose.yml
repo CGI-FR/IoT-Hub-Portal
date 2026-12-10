@@ -42,6 +42,8 @@ services:
     build:
       context: .
       dockerfile: IoTHub.Portal.Server/Dockerfile
+    environment:
+      TZ: "${TZ:-UTC}"
     depends_on:
       database:
         condition: service_healthy
