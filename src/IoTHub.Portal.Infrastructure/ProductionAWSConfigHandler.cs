@@ -92,8 +92,6 @@ namespace IoTHub.Portal.Infrastructure
         public override IEnumerable<string> AWSGreengrassRequiredRoles => this.config.GetSection(AWSGreengrassRequiredRolesKey).Get<string[]>()!;
         public override string AWSGreengrassCoreTokenExchangeRoleAliasName => this.config[AWSGreengrassCoreTokenExchangeRoleAliasNameKey]!;
 
-        public override int SendCommandsToDevicesIntervalInMinutes => this.config.GetValue(SendCommandsToDevicesIntervalKey, 10);
-
         public override string GlobalAdminEmails => this.config.GetValue(GlobalAdminEmailsKey, string.Empty)!;
     }
 }

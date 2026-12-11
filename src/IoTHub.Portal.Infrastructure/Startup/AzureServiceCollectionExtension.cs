@@ -15,7 +15,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
                            .ConfigureHealthCheck(configuration)
                            .ConfigureMetricsJobs(configuration)
                            .ConfigureSyncJobs(configuration)
-                           .ConfigureSendingCommands(configuration);
+                           .ConfigureSendingCommands();
         }
 
         private static IServiceCollection AddLoRaWanSupport(this IServiceCollection services, ConfigHandler configuration)
@@ -171,7 +171,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
             });
         }
 
-        private static IServiceCollection ConfigureSendingCommands(this IServiceCollection services, ConfigHandler configuration)
+        private static IServiceCollection ConfigureSendingCommands(this IServiceCollection services)
         {
             return services.AddQuartz(q =>
             {
@@ -180,7 +180,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
                         .WithIdentity($"{nameof(SendPlanningCommandJob)}")
                         .ForJob(nameof(SendPlanningCommandJob))
                         .WithSimpleSchedule(s => s
-                            .WithIntervalInMinutes(configuration.SendCommandsToDevicesIntervalInMinutes)
+                            .WithInterval(SendPlanningCommandJob.EvaluationInterval)
                             .RepeatForever()));
             });
         }

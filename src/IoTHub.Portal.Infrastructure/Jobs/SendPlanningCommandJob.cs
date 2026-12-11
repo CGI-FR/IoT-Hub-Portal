@@ -35,9 +35,18 @@ namespace IoTHub.Portal.Infrastructure.Jobs
         }
     }
 
+    /// <summary>
+    /// Evaluated at a fixed short interval, this job sends a command to the devices of a planning
+    /// only when the planning enters a new time slot (i.e. a slot start falls in the window since the previous run)
+    /// </summary>
     [DisallowConcurrentExecution]
     public class SendPlanningCommandJob : IJob
     {
+        public static readonly TimeSpan EvaluationInterval = TimeSpan.FromMinutes(1);
+
+        // Upper bound of the window evaluated after a delayed or missed run, to avoid replaying old slots
+        private static readonly TimeSpan MaxCatchUpWindow = TimeSpan.FromMinutes(5);
+
         private readonly IDeviceService<DeviceDetails> deviceService;
         private readonly ILayerService layerService;
         private readonly IPlanningService planningService;
@@ -77,7 +86,15 @@ namespace IoTHub.Portal.Infrastructure.Jobs
             {
                 this.logger.LogDebug("Start of send planning commands job");
 
-                await DoWork(this.cancellationTokenSource.Token);
+                var windowEnd = context.ScheduledFireTimeUtc ?? DateTimeOffset.UtcNow;
+                var windowStart = context.PreviousFireTimeUtc ?? (windowEnd - EvaluationInterval);
+
+                if (windowEnd - windowStart > MaxCatchUpWindow)
+                {
+                    windowStart = windowEnd - MaxCatchUpWindow;
+                }
+
+                await DoWork(windowStart, windowEnd, this.cancellationTokenSource.Token);
 
                 this.logger.LogDebug("End of send planning commands job");
             }
@@ -87,7 +104,7 @@ namespace IoTHub.Portal.Infrastructure.Jobs
             }
         }
 
-        private async Task DoWork(CancellationToken stoppingToken)
+        private async Task DoWork(DateTimeOffset windowStart, DateTimeOffset windowEnd, CancellationToken stoppingToken)
         {
             if (stoppingToken.IsCancellationRequested)
             {
@@ -100,7 +117,7 @@ namespace IoTHub.Portal.Infrastructure.Jobs
                 await UpdateAPI();
                 UpdateDatabase();
 
-                await SendCommand();
+                await SendCommand(windowStart, windowEnd);
             }
             catch (TaskCanceledException e)
             {
@@ -242,20 +259,27 @@ namespace IoTHub.Portal.Infrastructure.Jobs
             return new TimeSpan(hour, minute, 0);
         }
 
-        public async Task SendCommand()
+        /// <summary>
+        /// Sends the commands of the slots that started in the ]windowStart, windowEnd] interval.
+        /// </summary>
+        /// <remarks>The interval is evaluated in the local time zone of the host (the <c>TZ</c> environment variable in a container).</remarks>
+        /// <param name="windowStart">The exclusive start of the time interval.</param>
+        /// <param name="windowEnd">The inclusive end of the time interval.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public async Task SendCommand(DateTimeOffset windowStart, DateTimeOffset windowEnd)
         {
-            var timeZoneId = "Europe/Paris";
-            var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            var currentTime = TimeZoneInfo.ConvertTime(DateTime.Now, timeZone);
+            var timeZone = TimeZoneInfo.Local;
+            var localStart = TimeZoneInfo.ConvertTime(windowStart, timeZone).DateTime;
+            var localEnd = TimeZoneInfo.ConvertTime(windowEnd, timeZone).DateTime;
 
-            var currentDay = currentTime.DayOfWeek;
-            var currentHour = currentTime.TimeOfDay ;
+            var day = localEnd.Date;
 
-            // Search for the appropriate command at the correct time from each plan.
             foreach (var planning in this.planningCommands)
             {
-                foreach (var schedule in planning.commands[DayConverter.Convert(currentDay)]
-                    .Where(schedule => schedule.start < currentHour && schedule.end > currentHour))
+                foreach (var schedule in planning.commands[DayConverter.Convert(day.DayOfWeek)]
+                    .Where(schedule => schedule.start < schedule.end
+                        && day + schedule.start > localStart
+                        && day + schedule.start <= localEnd))
                 {
                     await SendDevicesCommand(planning.listDeviceId, schedule.payloadId);
                 }

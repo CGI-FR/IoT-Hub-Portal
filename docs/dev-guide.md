@@ -116,6 +116,7 @@ Here are different settings that the user can configure:
 * **ASPNETCORE_ENVIRONMENT**: Built-in environment variable, used to target the configuration provided by a specific environment. Two accepted values:
   * `Development`: On this environment, logs are produced up to `Debug` level.
   * `Production`: Default value if ASPNETCORE_ENVIRONMENT is not set. On this environment, logs are produced up to `Information` level.
+* **TZ**: (Optional, default value `UTC` in containers) The time zone of the Portal, as an IANA name (e.g. `Europe/Paris`). Planning time slots are evaluated in this time zone, so it must be set to the time zone in which the plannings are defined.
 * **Metrics__ExporterRefreshIntervalInSeconds**: (Optional, default value `30`) The refresh interval in `seconds` to collect custom metrics and expose them to the exporter endpoint.
 * **Metrics__LoaderRefreshIntervalInMinutes**: (Optional, default value `10`) The refresh interval in `minutes` to calculate/refresh custom metrics values.
 * **Ideas__Enabled**: (Optional, default value `false`) To enable Ideas feature when set to `true`.
@@ -123,7 +124,6 @@ Here are different settings that the user can configure:
 * **Ideas__Authentication__Header**: (Optional, default value `Ocp-Apim-Subscription-Key`) Authentication header name.
 * **Ideas__Authentication__Token**: Authentication token.
 * **Job__SyncDatabaseJobRefreshIntervalInMinutes**: (Optional, default value `5`) The refresh interval in `minutes` to collect data from Azure IoT Hub (Devices, Iot Edge Devices...) and store them on the database of the Portal.
-* **Job__SendCommandsToDevicesIntervalInMinutes**: (Optional, default value `10`) The interval in `minutes` to send scheduled commands to devices.
 
 ### Connection strings
 

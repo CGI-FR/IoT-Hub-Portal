@@ -301,16 +301,6 @@ namespace IoTHub.Portal.Tests.Unit.Infrastructure
             _ = productionConfigHandler.DbProvider.Should().Be(DbProviders.PostgreSQL);
         }
 
-        [Test]
-        public void SendCommandsToDevicesIntervalInMinutesConfigMustHaveDefaultValue()
-        {
-            // Arrange
-            var productionConfigHandler = new ProductionAzureConfigHandler(new ConfigurationManager());
-
-            // Assert
-            _ = productionConfigHandler.SendCommandsToDevicesIntervalInMinutes.Should().Be(10);
-        }
-
         [TestCase("some-connection-string", true)]
         [TestCase("", false)]
         [TestCase(null, false)]
