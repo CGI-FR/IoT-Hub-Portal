@@ -11,10 +11,16 @@ on:
       - 'templates/aws/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate_cfn_templates:
     name: Build and Validate CloudFormation Templates
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # labels the pull request
     
     steps:
       - name: Apply cfn-templates label on PR
@@ -29,6 +35,8 @@ jobs:
               labels: ['cfn-templates']
             })
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       
       - name: Check CloudFormation Syntax
         uses: scottbrenner/cfn-lint-action@v2

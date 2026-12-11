@@ -7,6 +7,10 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Generate swagger
@@ -15,6 +19,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
@@ -54,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with: 
+          persist-credentials: false
           ref: 'main'
 
       - uses: actions/download-artifact@v8

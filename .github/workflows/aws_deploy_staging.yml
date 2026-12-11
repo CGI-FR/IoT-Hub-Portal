@@ -5,6 +5,9 @@ on:
     branches: [ main, main-vnext ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build and push to ECR
@@ -15,6 +18,8 @@ jobs:
       aws_public_registry: ${{ steps.login-ecr-public.outputs.registry }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - id: docker-tag
         uses: yuya-takeyama/docker-tag-from-github-ref-action@v1
@@ -83,6 +88,8 @@ jobs:
       name: AWS Staging
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
   
       - name: Configure AWS credentials
         id: aws-credentials

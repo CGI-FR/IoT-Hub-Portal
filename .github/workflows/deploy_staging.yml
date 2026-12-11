@@ -13,6 +13,9 @@ env:
   registry_name: cgigeiotdemoacr.azurecr.io
   image_name: iothub-portal
 
+permissions:
+  contents: read
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "build"
@@ -27,6 +30,8 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - id: docker-tag
         uses: yuya-takeyama/docker-tag-from-github-ref-action@v1

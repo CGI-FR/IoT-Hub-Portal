@@ -39,6 +39,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
 
       # Azure authentication using OIDC (Workload Identity Federation)

@@ -4,14 +4,22 @@ on:
   discussion:
     types: [ created ]
 
+permissions:
+  contents: read
+
 jobs:
   link_issue:
     name: "Create issue for ${{ github.event.discussion.title }}"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # create-an-issue opens the issue with GITHUB_TOKEN
     steps:
       - uses: hmarr/debug-action@v3
 
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: JasonEtco/create-an-issue@v2
         if: github.event.discussion.category.name == 'Ideas'
