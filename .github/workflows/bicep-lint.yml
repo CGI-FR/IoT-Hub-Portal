@@ -25,7 +25,7 @@ jobs:
     
     steps:
       - name: Apply arm-templates label on PR
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         if: ${{ github.event_name == 'pull_request' }}
         with:
           script: |
@@ -39,11 +39,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
 
       # Azure authentication using OIDC (Workload Identity Federation)
       - name: Azure Login with OIDC
-        uses: azure/login@v2
+        uses: azure/login@v2.3.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -72,7 +73,7 @@ jobs:
       # Validate main deployment template: azuredeploy.bicep
       - name: Validate azuredeploy.bicep
         id: validate-main
-        uses: azure/arm-deploy@v2
+        uses: azure/arm-deploy@v2.0.0
         with:
           scope: resourcegroup
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -85,7 +86,7 @@ jobs:
       # Validate portal with LoRaWAN and starter kit template
       - name: Validate portal_with_lorawan_and_starter_kit.bicep
         id: validate-lorawan-full
-        uses: azure/arm-deploy@v2
+        uses: azure/arm-deploy@v2.0.0
         with:
           scope: resourcegroup
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -98,7 +99,7 @@ jobs:
       # Validate portal with LoRaWAN template
       - name: Validate portal_with_lorawan.bicep
         id: validate-lorawan
-        uses: azure/arm-deploy@v2
+        uses: azure/arm-deploy@v2.0.0
         with:
           scope: resourcegroup
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -111,7 +112,7 @@ jobs:
       # Validate portal without LoRaWAN template
       - name: Validate portal_without_lorawan.bicep
         id: validate-no-lorawan
-        uses: azure/arm-deploy@v2
+        uses: azure/arm-deploy@v2.0.0
         with:
           scope: resourcegroup
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

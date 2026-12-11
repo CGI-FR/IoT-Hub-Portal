@@ -13,24 +13,29 @@ env:
   registry_name: ghcr.io
   image_name: iothub-portal
 
+permissions:
+  contents: read
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   build:
     name: Build & Push Solution
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # pushes the image to ghcr.io
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7.0.1
-
-      - id: docker-tag
-        uses: yuya-takeyama/docker-tag-from-github-ref-action@v1
+        with:
+          persist-credentials: false
 
       - name: Configure AWS credentials
         id: aws-credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -47,13 +52,13 @@ jobs:
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@v2.2.0
         with:
           registry-type: public
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           # list of Docker images to use as base name for tags
           images: |
@@ -88,13 +93,17 @@ jobs:
     name: Publish cloud infrastructure templates
     # The type of runner that the job will run on
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # uploads the templates to the release
 
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Get semver
         id: version
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           images: |
             ${{ env.registry_name }}/${{ github.repository_owner }}/${{ env.image_name }}
@@ -103,20 +112,22 @@ jobs:
       
       - uses: actions/checkout@v7.0.1
         with:
+          persist-credentials: false
           path: IoT-Hub-Portal
           submodules: recursive
 
       - uses: actions/checkout@v7.0.1
         with:
+         persist-credentials: false
          ref: arm/main
          path: arm-templates
 
       - name: Generate app token
         id: generate_app_token
-        uses: tibdex/github-app-token@v2
+        uses: actions/create-github-app-token@v3.4.0
         with:
-          app_id: ${{ secrets.BOT_APP_ID }}
-          private_key: ${{ secrets.BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 
       - name: Copy templates      
         working-directory: arm-templates
@@ -143,19 +154,19 @@ jobs:
         run: az bicep build --file azuredeploy.bicep --outfile azuredeploy.json 
     
       - name: Upload azure templates to release assets
-        uses: AButler/upload-release-assets@v4.0
+        uses: AButler/upload-release-assets@v4.0.0
         with:
           files: 'arm-templates/templates/azure/*.json'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload aws templates to release assets
-        uses: AButler/upload-release-assets@v4.0
+        uses: AButler/upload-release-assets@v4.0.0
         with:
           files: 'arm-templates/templates/aws/*.yml'
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create PR for template updates
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v7.0.11
         with:
           base: 'arm/main'
           branch: 'arm/feature/update-templates'

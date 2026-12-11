@@ -2,17 +2,22 @@ name: Publish Documentation with New Version
 on:
   release:
     types: [ published ]
+permissions:
+  contents: read
+
 jobs:
   publish-new-doc-version:
     name: Publish Documentation with New Version
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # mike pushes the documentation branch
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v5.6.0
         with:
           python-version: 3.x
       - name: Install dependencies

@@ -7,6 +7,10 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Generate swagger
@@ -15,9 +19,11 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     
     - name: Setup .NET
-      uses: actions/setup-dotnet@v5
+      uses: actions/setup-dotnet@v5.4.0
       with:
         dotnet-version: 8.0.x
 
@@ -40,7 +46,7 @@ jobs:
         CloudProvider: Azure
 
     # Upload swagger docs to GitHub
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       if: success()
       with:
         name: swagger-doc
@@ -54,22 +60,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with: 
+          persist-credentials: false
           ref: 'main'
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: swagger-doc
           path: docs
 
       - name: Generate app token
         id: generate_app_token
-        uses: tibdex/github-app-token@v2
+        uses: actions/create-github-app-token@v3.4.0
         with:
-          app_id: ${{ secrets.BOT_APP_ID }}
-          private_key: ${{ secrets.BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
 
       - name: Push Open API Markdown to GitHub
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v7.0.11
         with:
           base: 'main'
           branch: 'docs/feature/open-api'
