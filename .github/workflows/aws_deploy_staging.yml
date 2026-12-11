@@ -21,9 +21,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - id: docker-tag
-        uses: yuya-takeyama/docker-tag-from-github-ref-action@v1
-      
       - name: Configure AWS credentials
         id: aws-credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -109,7 +106,7 @@ jobs:
 
       - name: Deploy to App Runner Image
         id: deploy-apprunner
-        uses: awslabs/amazon-app-runner-deploy@main
+        uses: awslabs/amazon-app-runner-deploy@v2.5.2
         env:
           ASPNETCORE_ENVIRONMENT: Development
           CLOUDPROVIDER: AWS

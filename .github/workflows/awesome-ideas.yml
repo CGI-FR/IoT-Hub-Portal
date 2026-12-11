@@ -15,7 +15,7 @@ jobs:
       contents: read
       issues: write # create-an-issue opens the issue with GITHUB_TOKEN
     steps:
-      - uses: hmarr/debug-action@v3
+      - uses: hmarr/debug-action@v3.0.0
 
       - uses: actions/checkout@v7.0.1
         with:
