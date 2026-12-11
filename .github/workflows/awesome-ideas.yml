@@ -21,7 +21,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: JasonEtco/create-an-issue@v2
+      - uses: JasonEtco/create-an-issue@v2.9.2
         if: github.event.discussion.category.name == 'Ideas'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
