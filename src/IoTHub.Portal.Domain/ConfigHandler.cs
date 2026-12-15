@@ -91,8 +91,6 @@ namespace IoTHub.Portal.Domain
         public abstract string AWSGreengrassCoreTokenExchangeRoleAliasName { get; }
         public abstract IEnumerable<string> AWSGreengrassRequiredRoles { get; }
 
-        public abstract int SendCommandsToDevicesIntervalInMinutes { get; }
-
         public abstract string GlobalAdminEmails { get; }
     }
 }

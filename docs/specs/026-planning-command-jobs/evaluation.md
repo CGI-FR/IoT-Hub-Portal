@@ -219,7 +219,7 @@ public async Task SendDevicesCommand(Collection<string> devices, string command)
 | Configuration | Source | Value |
 | --------------- | -------- | ------- |
 | Job Scheduler | Quartz.NET | [AzureServiceCollectionExtension.cs#L173-180](src/IoTHub.Portal.Infrastructure/Startup/AzureServiceCollectionExtension.cs#L173-180) |
-| Interval | `SendCommandsToDevicesIntervalInMinutes` | Configurable via ConfigHandler |
+| Interval | `SendPlanningCommandJob.EvaluationInterval` | Fixed at 1 minute |
 | Concurrency | `[DisallowConcurrentExecution]` | Prevents overlapping executions |
 
 ---

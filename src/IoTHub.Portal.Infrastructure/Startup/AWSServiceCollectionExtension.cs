@@ -12,7 +12,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
                 .ConfigureAWSServices()
                 .ConfigureAWSDeviceModelImages()
                 .ConfigureAWSSyncJobs(configuration)
-                .ConfigureAWSSendingCommands(configuration);
+                .ConfigureAWSSendingCommands();
         }
         private static async Task<IServiceCollection> ConfigureAWSClient(this IServiceCollection services, ConfigHandler configuration)
         {
@@ -111,7 +111,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
             });
         }
 
-        private static IServiceCollection ConfigureAWSSendingCommands(this IServiceCollection services, ConfigHandler configuration)
+        private static IServiceCollection ConfigureAWSSendingCommands(this IServiceCollection services)
         {
             return services.AddQuartz(q =>
             {
@@ -120,7 +120,7 @@ namespace IoTHub.Portal.Infrastructure.Startup
                         .WithIdentity($"{nameof(SendPlanningCommandJob)}")
                         .ForJob(nameof(SendPlanningCommandJob))
                         .WithSimpleSchedule(s => s
-                            .WithIntervalInMinutes(configuration.SendCommandsToDevicesIntervalInMinutes)
+                            .WithInterval(SendPlanningCommandJob.EvaluationInterval)
                             .RepeatForever()));
             });
         }

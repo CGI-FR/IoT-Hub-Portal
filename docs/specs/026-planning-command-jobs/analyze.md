@@ -351,8 +351,7 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
   - **Snippet**: Azure planning command job configuration
 
     ```csharp
-    private static IServiceCollection ConfigureSendingCommands(
-        this IServiceCollection services, ConfigHandler configuration)
+    private static IServiceCollection ConfigureSendingCommands(this IServiceCollection services)
     {
         return services.AddQuartz(q =>
         {
@@ -361,7 +360,7 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
                     .WithIdentity($"{nameof(SendPlanningCommandJob)}")
                     .ForJob(nameof(SendPlanningCommandJob))
                     .WithSimpleSchedule(s => s
-                        .WithIntervalInMinutes(configuration.SendCommandsToDevicesIntervalInMinutes)
+                        .WithInterval(SendPlanningCommandJob.EvaluationInterval)
                         .RepeatForever()));
         });
     }
@@ -373,8 +372,7 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
   - **Snippet**: AWS planning command job configuration
 
     ```csharp
-    private static IServiceCollection ConfigureAWSSendingCommands(
-        this IServiceCollection services, ConfigHandler configuration)
+    private static IServiceCollection ConfigureAWSSendingCommands(this IServiceCollection services)
     {
         return services.AddQuartz(q =>
         {
@@ -383,7 +381,7 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
                     .WithIdentity($"{nameof(SendPlanningCommandJob)}")
                     .ForJob(nameof(SendPlanningCommandJob))
                     .WithSimpleSchedule(s => s
-                        .WithIntervalInMinutes(configuration.SendCommandsToDevicesIntervalInMinutes)
+                        .WithInterval(SendPlanningCommandJob.EvaluationInterval)
                         .RepeatForever()));
         });
     }
@@ -561,8 +559,8 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
 ### Configuration Dependencies
 
 - **Settings**:
-  - `SendCommandsToDevicesIntervalInMinutes` - Job execution frequency (default: 1)
-  - Timezone configuration (hardcoded: Europe/Paris)
+  - Job evaluation interval: fixed at 1 minute (`SendPlanningCommandJob.EvaluationInterval`)
+  - Timezone: local time zone of the host (`TZ` environment variable in containers)
   - Device page size (hardcoded: 10000)
 
 - **Environment Variables**:
@@ -602,9 +600,9 @@ The planning system uses a hierarchical model: Devices belong to Layers, Layers 
 
 ## Notes
 
-- Job executes every minute by default (`SendCommandsToDevicesIntervalInMinutes=1`)
+- Job is evaluated every minute and sends a command only when a slot starts since the previous run
 - Uses `[DisallowConcurrentExecution]` to prevent overlapping executions
-- Timezone is hardcoded to "Europe/Paris" - may need configuration for multi-region deployments
+- Timezone is the local time zone of the host, set with the `TZ` environment variable
 - Device page size is hardcoded to 10000 - may cause memory issues with larger fleets
 - Day-off commands take precedence over regular schedules (0:00-24:00 time range)
 - Schedule time windows are inclusive on start, exclusive on end (start < currentTime < end)
