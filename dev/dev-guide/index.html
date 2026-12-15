@@ -1134,6 +1134,7 @@
 <li><strong>ASPNETCORE_ENVIRONMENT</strong>: Built-in environment variable, used to target the configuration provided by a specific environment. Two accepted values:</li>
 <li><code>Development</code>: On this environment, logs are produced up to <code>Debug</code> level.</li>
 <li><code>Production</code>: Default value if ASPNETCORE_ENVIRONMENT is not set. On this environment, logs are produced up to <code>Information</code> level.</li>
+<li><strong>TZ</strong>: (Optional, default value <code>UTC</code> in containers) The time zone of the Portal, as an IANA name (e.g. <code>Europe/Paris</code>). Planning time slots are evaluated in this time zone, so it must be set to the time zone in which the plannings are defined.</li>
 <li><strong>Metrics__ExporterRefreshIntervalInSeconds</strong>: (Optional, default value <code>30</code>) The refresh interval in <code>seconds</code> to collect custom metrics and expose them to the exporter endpoint.</li>
 <li><strong>Metrics__LoaderRefreshIntervalInMinutes</strong>: (Optional, default value <code>10</code>) The refresh interval in <code>minutes</code> to calculate/refresh custom metrics values.</li>
 <li><strong>Ideas__Enabled</strong>: (Optional, default value <code>false</code>) To enable Ideas feature when set to <code>true</code>.</li>
@@ -1141,7 +1142,6 @@
 <li><strong>Ideas__Authentication__Header</strong>: (Optional, default value <code>Ocp-Apim-Subscription-Key</code>) Authentication header name.</li>
 <li><strong>Ideas__Authentication__Token</strong>: Authentication token.</li>
 <li><strong>Job__SyncDatabaseJobRefreshIntervalInMinutes</strong>: (Optional, default value <code>5</code>) The refresh interval in <code>minutes</code> to collect data from Azure IoT Hub (Devices, Iot Edge Devices...) and store them on the database of the Portal.</li>
-<li><strong>Job__SendCommandsToDevicesIntervalInMinutes</strong>: (Optional, default value <code>10</code>) The interval in <code>minutes</code> to send scheduled commands to devices.</li>
 </ul>
 <h3 id="connection-strings">Connection strings<a class="headerlink" href="#connection-strings" title="Permanent link">¶</a></h3>
 <p>Here are different connection strings that the user can configure:</p>

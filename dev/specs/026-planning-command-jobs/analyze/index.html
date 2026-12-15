@@ -1322,21 +1322,19 @@
 <span class="normal"><a href="#__codelineno-8-10">10</a></span>
 <span class="normal"><a href="#__codelineno-8-11">11</a></span>
 <span class="normal"><a href="#__codelineno-8-12">12</a></span>
-<span class="normal"><a href="#__codelineno-8-13">13</a></span>
-<span class="normal"><a href="#__codelineno-8-14">14</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1"></a><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="nf">ConfigureSendingCommands</span><span class="p">(</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2"></a><span class="w">    </span><span class="k">this</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="n">services</span><span class="p">,</span><span class="w"> </span><span class="n">ConfigHandler</span><span class="w"> </span><span class="n">configuration</span><span class="p">)</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3"></a><span class="p">{</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">services</span><span class="p">.</span><span class="n">AddQuartz</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">=&gt;</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6"></a><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">AddJob</span><span class="o">&lt;</span><span class="n">SendPlanningCommandJob</span><span class="o">&gt;</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">j</span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">)))</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7"></a><span class="w">            </span><span class="p">.</span><span class="n">AddTrigger</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">t</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8"></a><span class="w">                </span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="s">$"{nameof(SendPlanningCommandJob)}"</span><span class="p">)</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9"></a><span class="w">                </span><span class="p">.</span><span class="n">ForJob</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">))</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10"></a><span class="w">                </span><span class="p">.</span><span class="n">WithSimpleSchedule</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span>
-<a id="__codelineno-8-11" name="__codelineno-8-11"></a><span class="w">                    </span><span class="p">.</span><span class="n">WithIntervalInMinutes</span><span class="p">(</span><span class="n">configuration</span><span class="p">.</span><span class="n">SendCommandsToDevicesIntervalInMinutes</span><span class="p">)</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12"></a><span class="w">                    </span><span class="p">.</span><span class="n">RepeatForever</span><span class="p">()));</span>
-<a id="__codelineno-8-13" name="__codelineno-8-13"></a><span class="w">    </span><span class="p">});</span>
-<a id="__codelineno-8-14" name="__codelineno-8-14"></a><span class="p">}</span>
+<span class="normal"><a href="#__codelineno-8-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1"></a><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="nf">ConfigureSendingCommands</span><span class="p">(</span><span class="k">this</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="n">services</span><span class="p">)</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2"></a><span class="p">{</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">services</span><span class="p">.</span><span class="n">AddQuartz</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">=&gt;</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5"></a><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">AddJob</span><span class="o">&lt;</span><span class="n">SendPlanningCommandJob</span><span class="o">&gt;</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">j</span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">)))</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6"></a><span class="w">            </span><span class="p">.</span><span class="n">AddTrigger</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">t</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7"></a><span class="w">                </span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="s">$"{nameof(SendPlanningCommandJob)}"</span><span class="p">)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8"></a><span class="w">                </span><span class="p">.</span><span class="n">ForJob</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">))</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9"></a><span class="w">                </span><span class="p">.</span><span class="n">WithSimpleSchedule</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10"></a><span class="w">                    </span><span class="p">.</span><span class="n">WithInterval</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">.</span><span class="n">EvaluationInterval</span><span class="p">)</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11"></a><span class="w">                    </span><span class="p">.</span><span class="n">RepeatForever</span><span class="p">()));</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12"></a><span class="w">    </span><span class="p">});</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13"></a><span class="p">}</span>
 </code></pre></div></td></tr></table></div>
 </li>
 </ul>
@@ -1357,21 +1355,19 @@
 <span class="normal"><a href="#__codelineno-9-10">10</a></span>
 <span class="normal"><a href="#__codelineno-9-11">11</a></span>
 <span class="normal"><a href="#__codelineno-9-12">12</a></span>
-<span class="normal"><a href="#__codelineno-9-13">13</a></span>
-<span class="normal"><a href="#__codelineno-9-14">14</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1"></a><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="nf">ConfigureAWSSendingCommands</span><span class="p">(</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2"></a><span class="w">    </span><span class="k">this</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="n">services</span><span class="p">,</span><span class="w"> </span><span class="n">ConfigHandler</span><span class="w"> </span><span class="n">configuration</span><span class="p">)</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3"></a><span class="p">{</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">services</span><span class="p">.</span><span class="n">AddQuartz</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">=&gt;</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5"></a><span class="w">    </span><span class="p">{</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6"></a><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">AddJob</span><span class="o">&lt;</span><span class="n">SendPlanningCommandJob</span><span class="o">&gt;</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">j</span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">)))</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7"></a><span class="w">            </span><span class="p">.</span><span class="n">AddTrigger</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">t</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8"></a><span class="w">                </span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="s">$"{nameof(SendPlanningCommandJob)}"</span><span class="p">)</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9"></a><span class="w">                </span><span class="p">.</span><span class="n">ForJob</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">))</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10"></a><span class="w">                </span><span class="p">.</span><span class="n">WithSimpleSchedule</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11"></a><span class="w">                    </span><span class="p">.</span><span class="n">WithIntervalInMinutes</span><span class="p">(</span><span class="n">configuration</span><span class="p">.</span><span class="n">SendCommandsToDevicesIntervalInMinutes</span><span class="p">)</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12"></a><span class="w">                    </span><span class="p">.</span><span class="n">RepeatForever</span><span class="p">()));</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13"></a><span class="w">    </span><span class="p">});</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14"></a><span class="p">}</span>
+<span class="normal"><a href="#__codelineno-9-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1"></a><span class="k">private</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="nf">ConfigureAWSSendingCommands</span><span class="p">(</span><span class="k">this</span><span class="w"> </span><span class="n">IServiceCollection</span><span class="w"> </span><span class="n">services</span><span class="p">)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2"></a><span class="p">{</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3"></a><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">services</span><span class="p">.</span><span class="n">AddQuartz</span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">=&gt;</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5"></a><span class="w">        </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">AddJob</span><span class="o">&lt;</span><span class="n">SendPlanningCommandJob</span><span class="o">&gt;</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">j</span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">)))</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6"></a><span class="w">            </span><span class="p">.</span><span class="n">AddTrigger</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">t</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7"></a><span class="w">                </span><span class="p">.</span><span class="n">WithIdentity</span><span class="p">(</span><span class="s">$"{nameof(SendPlanningCommandJob)}"</span><span class="p">)</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8"></a><span class="w">                </span><span class="p">.</span><span class="n">ForJob</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">))</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9"></a><span class="w">                </span><span class="p">.</span><span class="n">WithSimpleSchedule</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">s</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10"></a><span class="w">                    </span><span class="p">.</span><span class="n">WithInterval</span><span class="p">(</span><span class="n">SendPlanningCommandJob</span><span class="p">.</span><span class="n">EvaluationInterval</span><span class="p">)</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11"></a><span class="w">                    </span><span class="p">.</span><span class="n">RepeatForever</span><span class="p">()));</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12"></a><span class="w">    </span><span class="p">});</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13"></a><span class="p">}</span>
 </code></pre></div></td></tr></table></div>
 </li>
 </ul>
@@ -1619,8 +1615,8 @@
 <h3 id="configuration-dependencies">Configuration Dependencies<a class="headerlink" href="#configuration-dependencies" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>Settings</strong>:</li>
-<li><code>SendCommandsToDevicesIntervalInMinutes</code> - Job execution frequency (default: 1)</li>
-<li>Timezone configuration (hardcoded: Europe/Paris)</li>
+<li>Job evaluation interval: fixed at 1 minute (<code>SendPlanningCommandJob.EvaluationInterval</code>)</li>
+<li>Timezone: local time zone of the host (<code>TZ</code> environment variable in containers)</li>
 <li>
 <p>Device page size (hardcoded: 10000)</p>
 </li>
@@ -1664,9 +1660,9 @@
 <hr/>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">¶</a></h2>
 <ul>
-<li>Job executes every minute by default (<code>SendCommandsToDevicesIntervalInMinutes=1</code>)</li>
+<li>Job is evaluated every minute and sends a command only when a slot starts since the previous run</li>
 <li>Uses <code>[DisallowConcurrentExecution]</code> to prevent overlapping executions</li>
-<li>Timezone is hardcoded to "Europe/Paris" - may need configuration for multi-region deployments</li>
+<li>Timezone is the local time zone of the host, set with the <code>TZ</code> environment variable</li>
 <li>Device page size is hardcoded to 10000 - may cause memory issues with larger fleets</li>
 <li>Day-off commands take precedence over regular schedules (0:00-24:00 time range)</li>
 <li>Schedule time windows are inclusive on start, exclusive on end (start &lt; currentTime &lt; end)</li>
