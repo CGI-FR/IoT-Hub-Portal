@@ -9,9 +9,6 @@
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
     <MudGrid>
         <MudItem xs="12">
-            <ConcentratorSearch OnSearch=@(async args => await Search(args)) />
-        </MudItem>
-        <MudItem xs="12">
             <MudTable T="ConcentratorDto" id="concentrators-listing" ServerData=@LoadItems Dense=true Hover=true Bordered=true Striped=true @ref="table" OnRowClick="@((e) => GoToDetails(e.Item))" RowStyle="cursor: pointer;">
                 <ColGroup>
                     <col style="width: 70%;" />
@@ -36,7 +33,23 @@
                     }
                 </ToolBarContent>
                 <HeaderContent>
-                    <MudTh><MudTableSortLabel SortLabel="Name" T="ConcentratorDto" id="sortConcentratorName" InitialDirection="SortDirection.Ascending">Device</MudTableSortLabel></MudTh>
+                    <MudTh>
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <MudTableSortLabel SortLabel="Name" T="ConcentratorDto" id="sortConcentratorName" InitialDirection="SortDirection.Ascending">Device</MudTableSortLabel>
+                            <div style="position: relative; margin-left: auto;" @onclick:stopPropagation="true">
+                                <MudTooltip Text="Filter by device ID or name">
+                                    <MudIconButton id="searchFilterButton" Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small"
+                                                   Color="@(string.IsNullOrEmpty(searchText) ? Color.Default : Color.Primary)" OnClick="ToggleSearchFilter" />
+                                </MudTooltip>
+                                <MudOverlay Visible="@searchFilterOpen" OnClick="CloseSearchFilter" ZIndex="1100" />
+                                <MudPopover Open="@searchFilterOpen" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="pa-2">
+                                    <MudTextField T="string" Value="searchText" ValueChanged="OnSearchTextChanged" Placeholder="Concentrator name" id="searchKeyword"
+                                                  Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" AutoFocus="true"
+                                                  Immediate="true" DebounceInterval="400" Style="min-width: 250px;" />
+                                </MudPopover>
+                            </div>
+                        </div>
+                    </MudTh>
                     <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="IsEnabled" T="ConcentratorDto">Allowed</MudTableSortLabel></MudTh>
                     <MudTh Style="text-align: center">See details</MudTh>
                     @if (canWrite)
@@ -100,7 +113,8 @@
     public Error? Error { get; set; } = default!;
 
     private MudTable<ConcentratorDto> table = default!;
-    private ConcentratorSearchInfo concentratorSearchInfo = new();
+    private string searchText = string.Empty;
+    private bool searchFilterOpen;
 
 
     protected override async Task OnInitializedAsync()
@@ -127,7 +141,7 @@
                     break;
             }
 
-            var uri = $"api/lorawan/concentrators?pageNumber={state.Page}&pageSize={state.PageSize}&orderBy={orderBy}&searchText={this.concentratorSearchInfo.SearchText}&status={this.concentratorSearchInfo.Status}&state={this.concentratorSearchInfo.State}";
+            var uri = $"api/lorawan/concentrators?pageNumber={state.Page}&pageSize={state.PageSize}&orderBy={orderBy}&searchText={HttpUtility.UrlEncode(this.searchText)}";
 
             var result = await LoRaWanConcentratorsClientService.GetConcentrators(uri);
 
@@ -160,20 +174,16 @@
             return;
         }
 
-        await Search();
+        await table.ReloadServerData();
     }
 
-    private async Task Search(ConcentratorSearchInfo? concentratorSearchInfo = null)
-    {
-        if (concentratorSearchInfo == null)
-        {
-            this.concentratorSearchInfo = new();
-        }
-        else
-        {
-            this.concentratorSearchInfo = concentratorSearchInfo;
-        }
+    private void ToggleSearchFilter() => this.searchFilterOpen = !this.searchFilterOpen;
 
+    private void CloseSearchFilter() => this.searchFilterOpen = false;
+
+    private async Task OnSearchTextChanged(string value)
+    {
+        this.searchText = value ?? string.Empty;
         await table.ReloadServerData();
     }
 

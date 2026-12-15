@@ -8,8 +8,9 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
     [TestFixture]
     public class EdgeDeviceListPageTests : BlazorUnitTest
     {
+        private const string ExpectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&orderBy=";
+
         private Mock<IEdgeDeviceClientService> mockEdgeDeviceClientService;
-        private Mock<IEdgeModelClientService> mockEdgeModelClientService;
         private Mock<IDialogService> mockDialogService;
 
         public override void Setup()
@@ -18,10 +19,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
 
             this.mockDialogService = MockRepository.Create<IDialogService>();
             this.mockEdgeDeviceClientService = MockRepository.Create<IEdgeDeviceClientService>();
-            this.mockEdgeModelClientService = MockRepository.Create<IEdgeModelClientService>();
 
             _ = Services.AddSingleton(this.mockEdgeDeviceClientService.Object);
-            _ = Services.AddSingleton(this.mockEdgeModelClientService.Object);
             _ = Services.AddSingleton(this.mockDialogService.Object);
             _ = Services.AddSingleton(new PortalSettings { IsLoRaSupported = false });
             _ = Services.AddSingleton<ClipboardService>();
@@ -34,8 +33,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         public void EdgeDeviceListPageShouldShowEdgeDevices()
         {
             // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
                 {
                     Items = new List<IoTEdgeListItem>
@@ -43,19 +41,6 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
                         new(),
                         new(),
                         new()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Fixture.CreateMany<LabelDto>(5).ToList());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString(),
-                        Description = Guid.NewGuid().ToString(),
                     }
                 });
 
@@ -72,21 +57,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         public void EdgeDeviceListPageShouldShowNoContentWhenNoEdgeDevices()
         {
             // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
 
             // Act
             var cut = RenderComponent<EdgeDeviceListPage>();
@@ -102,21 +74,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         public void EdgeDeviceListPageShouldShowNoContentWhenProblemDetailsExceptionOccurs()
         {
             // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ThrowsAsync(new ProblemDetailsException(new ProblemDetailsWithExceptionDetails()));
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
 
             // Act
             var cut = RenderComponent<EdgeDeviceListPage>();
@@ -129,81 +88,12 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         }
 
         [Test]
-        public void EdgeDeviceListPageShouldShowNoContentWhenProblemDetailsExceptionOccursOnGetModels()
-        {
-            // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
-                .ReturnsAsync(new PaginationResult<IoTEdgeListItem>()
-                {
-                    Items = new List<IoTEdgeListItem>
-                    {
-                        new(),
-                        new(),
-                        new()
-                    }
-                });
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ThrowsAsync(new ProblemDetailsException(new ProblemDetailsWithExceptionDetails()));
-
-            // Act
-            var cut = RenderComponent<EdgeDeviceListPage>();
-
-            // Assert
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-            _ = cut.FindAll("table tbody tr").Count.Should().Be(3);
-            cut.WaitForAssertion(() => MockRepository.VerifyAll());
-        }
-
-        [Test]
-        public void EdgeDeviceListPageShouldResetOnClickOnReset()
-        {
-            // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
-                .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
-                {
-                    Items = new List<IoTEdgeListItem>
-                    {
-                        new(),
-                        new(),
-                        new()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString()
-                    }
-                });
-
-            var cut = RenderComponent<EdgeDeviceListPage>();
-            cut.WaitForAssertion(() => cut.Find("#reset"));
-
-            // Act
-            cut.Find("#reset").Click();
-
-            // Assert
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-            _ = cut.FindAll("table tbody tr").Count.Should().Be(3);
-            cut.WaitForAssertion(() => MockRepository.VerifyAll());
-        }
-
-        [Test]
         public void ClickToItemShouldRedirectToEdgeDetailsPage()
         {
             // Arrange
             var deviceId = Guid.NewGuid().ToString();
 
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
                 {
                     Items = new List<IoTEdgeListItem>
@@ -213,18 +103,6 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
                             DeviceId = deviceId,
                         },
                         new()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString()
                     }
                 });
 
@@ -243,23 +121,10 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         public void ClickOnRefreshShouldReloadEdgeDevices()
         {
             // Arrange
-
             _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(It.IsAny<string>()))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
                 {
                     Items = Array.Empty<IoTEdgeListItem>()
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString()
-                    }
                 });
 
             var cut = RenderComponent<EdgeDeviceListPage>();
@@ -274,41 +139,19 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         }
 
         [Test]
-        public async Task FliterBySelectModelShould()
+        public void TypingInNameFilterShouldReloadEdgeDevicesWithSearchText()
         {
             // Arrange
-            var modelList = new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        ModelId = Guid.NewGuid().ToString(),
-                        Name = "model_01",
-                        Description = Guid.NewGuid().ToString(),
-                    },
-                    new IoTEdgeModelListItem()
-                    {
-                        ModelId = Guid.NewGuid().ToString(),
-                        Name = "model_02",
-                        Description = Guid.NewGuid().ToString(),
-                    },
-                };
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-            var expectedUrlFilter = $"api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId={modelList[0].ModelId}";
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            var searchText = Guid.NewGuid().ToString();
+            var expectedUrlFilter = $"api/edge/devices?pageNumber=0&pageSize=10&searchText={searchText}&orderBy=";
+
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
                 {
                     Items = new List<IoTEdgeListItem>
                     {
-                        new IoTEdgeListItem()
-                        {
-                            DeviceId = Guid.NewGuid().ToString(),
-                            DeviceName = Guid.NewGuid().ToString(),
-                        },
-                        new IoTEdgeListItem()
-                        {
-                            DeviceId = Guid.NewGuid().ToString(),
-                            DeviceName = Guid.NewGuid().ToString(),
-                        }
+                        new() { DeviceId = Guid.NewGuid().ToString() },
+                        new() { DeviceId = Guid.NewGuid().ToString() }
                     }
                 });
 
@@ -317,38 +160,21 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
                 {
                     Items = new List<IoTEdgeListItem>
                     {
-                        new IoTEdgeListItem()
-                        {
-                            DeviceId = Guid.NewGuid().ToString(),
-                            DeviceName = Guid.NewGuid().ToString(),
-                        }
+                        new() { DeviceId = Guid.NewGuid().ToString() }
                     }
                 });
 
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(modelList);
-
-            // Act
             var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<EdgeDeviceListPage>();
+            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
+            cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(2));
 
-            cut.WaitForElement($"#{nameof(IoTEdgeModelListItem.ModelId)}").Click();
-
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll(".mud-input-helper-text").Count.Should().Be(2));
-
-            var newModelList = await cut.Instance.Search("01");
-
-            await cut.Instance.ChangeModel(modelList[0]);
-
+            // Act
             cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#searchText").Input(searchText);
 
             // Assert
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-            Assert.AreEqual(1, newModelList.Count());
-            _ = cut.FindAll("table tbody tr").Count.Should().Be(1);
+            cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(1));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -356,29 +182,15 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
         public void ClickOnDeleteShouldShowDeleteDialog()
         {
             // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
             var deviceList = new List<IoTEdgeListItem>
-                    {
-                        Fixture.Create<IoTEdgeListItem>()
-                    };
+            {
+                Fixture.Create<IoTEdgeListItem>()
+            };
 
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
+            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(ExpectedUrl))
                 .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
                 {
                     Items = deviceList
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(new List<IoTEdgeModelListItem>()
-                {
-                    new IoTEdgeModelListItem()
-                    {
-                        Name = Guid.NewGuid().ToString(),
-                        Description = Guid.NewGuid().ToString(),
-                    }
                 });
 
             var mockDialogReference = new DialogReference(Guid.NewGuid(), this.mockDialogService.Object);
@@ -393,52 +205,6 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeDevices
             deleteIcon.Click();
 
             // Assert
-            cut.WaitForAssertion(() => MockRepository.VerifyAll());
-        }
-
-        [Test]
-        public void SearchEdgeDeviceModels_InputExisingEdgeDeviceModelName_EdgeDeviceModelReturned()
-        {
-            // Arrange
-            var expectedUrl = "api/edge/devices?pageNumber=0&pageSize=10&searchText=&searchStatus=&orderBy=&modelId=";
-
-            var edgeDeviceModels = Fixture.CreateMany<IoTEdgeModelListItem>(2).ToList();
-            var expectedEdgeDeviceModel = edgeDeviceModels.First();
-
-            _ = this.mockEdgeDeviceClientService.Setup(service => service.GetDevices(expectedUrl))
-                .ReturnsAsync(new PaginationResult<IoTEdgeListItem>
-                {
-                    Items = new List<IoTEdgeListItem>
-                    {
-                        new(),
-                        new(),
-                        new()
-                    }
-                });
-
-            _ = this.mockEdgeDeviceClientService.Setup(x => x.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = this.mockEdgeModelClientService.Setup(service => service.GetIoTEdgeModelList(null))
-                .ReturnsAsync(edgeDeviceModels);
-
-            var popoverProvider = RenderComponent<MudPopoverProvider>();
-            var cut = RenderComponent<EdgeDeviceListPage>();
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-
-            var autocompleteComponent = cut.FindComponent<MudAutocomplete<IoTEdgeModelListItem>>();
-
-            // Act
-            autocompleteComponent.Find("input").Input(expectedEdgeDeviceModel.Name);
-
-            // Assert
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll("div.mud-popover-open").Count.Should().Be(1));
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll("div.mud-list-item").Count.Should().Be(1));
-
-            var items = popoverProvider.FindComponents<MudListItem>().ToArray();
-            _ = items.Length.Should().Be(1);
-            _ = items.First().Markup.Should().Contain(expectedEdgeDeviceModel.Name);
-
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
     }

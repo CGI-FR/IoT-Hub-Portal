@@ -14,7 +14,7 @@ namespace IoTHub.Portal.Application.Services
             int pageNumber = 0,
             string[]? orderBy = null,
             Dictionary<string, string>? tags = default,
-            string? modelId = null,
+            List<string>? modelIds = null,
             List<string>? labels = default,
             string? layerId = null);
 

@@ -215,7 +215,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
         }
 
         [Test]
-        public void ClickOnSearchShouldSearchDeviceModels()
+        public void TypingInSearchFilterShouldSearchDeviceModels()
         {
             // Arrange
             var expectedSearchText = Fixture.Create<string>();
@@ -239,18 +239,21 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
                 }
             });
 
+            var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<DeviceModelListPage>();
 
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(2));
-            cut.WaitForElement("#searchText").Change(expectedSearchText);
+            var table = cut.FindComponent<MudTable<DeviceModelDto>>().Instance;
 
             // Act
-            cut.WaitForElement("#searchButton").Click();
+            cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#searchText").Input(expectedSearchText);
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(1));
+            _ = cut.FindComponent<MudTable<DeviceModelDto>>().Instance.Should().BeSameAs(table);
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 

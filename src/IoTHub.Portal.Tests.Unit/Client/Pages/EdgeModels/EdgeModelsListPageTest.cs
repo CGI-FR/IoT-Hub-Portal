@@ -51,7 +51,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeModels
         }
 
         [Test]
-        public void SearchEdgeModels_ClickOnSearch_EdgeModelsAreSearched()
+        public void SearchEdgeModels_TypeInFilter_EdgeModelsAreSearched()
         {
             // Arrange
             var searchKeyword = Fixture.Create<string>();
@@ -62,13 +62,14 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.EdgeModels
             _ = this.mockEdgeModelServiceClient.Setup(x => x.GetIoTEdgeModelList(It.Is<EdgeModelFilter>(x => searchKeyword.Equals(x.Keyword, StringComparison.Ordinal))))
                 .ReturnsAsync(Fixture.CreateMany<IoTEdgeModelListItem>(2).ToList());
 
+            var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<EdgeModelListPage>();
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(3));
-            cut.WaitForElement("#edge-model-search-keyword").Change(searchKeyword);
 
             // Act
-            cut.WaitForElement("#edge-model-search-button").Click();
+            cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#edge-model-search-keyword").Input(searchKeyword);
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));

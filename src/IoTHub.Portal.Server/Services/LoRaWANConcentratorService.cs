@@ -49,7 +49,8 @@ namespace IoTHub.Portal.Server.Services
 
             if (!string.IsNullOrWhiteSpace(concentratorFilter.SearchText))
             {
-                concentratorPredicate = concentratorPredicate.And(concentrator => concentrator.Id.ToLower().Contains(concentratorFilter.SearchText) || concentrator.Name.ToLower().Contains(concentratorFilter.SearchText));
+                var searchText = concentratorFilter.SearchText.Trim().ToLower();
+                concentratorPredicate = concentratorPredicate.And(concentrator => concentrator.Name.ToLower().Contains(searchText));
             }
 
             if (concentratorFilter.Status != null)
