@@ -241,13 +241,98 @@ namespace IoTHub.Portal.Tests.Unit.Infrastructure.Jobs
             MockRepository.VerifyAll();
         }
 
-        private Mock<IJobExecutionContext> CreateJobExecutionContext(DateTime scheduledLocalFireTime)
+        [Test]
+        public async Task Execute_MissedRunWithinCatchUpWindow_ShouldSendCommandOnce()
+        {
+            // Arrange: the previous run was 10 minutes ago, the window is capped to 5 minutes (10:15:20 - 10:20:20) and contains the 10:17 slot
+            var mockJobExecutionContext = CreateJobExecutionContext(new DateTime(2026, 1, 12, 10, 20, 20), TimeSpan.FromMinutes(10));
+            var (deviceId, commandId) = ArrangeSingleSlot("10:17", "12:00");
+
+            _ = this.mockLoraWANCommandService.Setup(x => x.ExecuteLoRaWANCommand(deviceId, commandId)).Returns(Task.CompletedTask);
+
+            // Act
+            await this.sendPlanningCommandJob.Execute(mockJobExecutionContext.Object);
+
+            // Assert
+            this.mockLoraWANCommandService.Verify(x => x.ExecuteLoRaWANCommand(deviceId, commandId), Times.Once);
+            MockRepository.VerifyAll();
+        }
+
+        [Test]
+        public async Task Execute_MissedRunOlderThanCatchUpWindow_ShouldNotReplayOldSlot()
+        {
+            // Arrange: the previous run was 30 minutes ago, the window is capped to 5 minutes so the 10:00 slot is not replayed
+            var mockJobExecutionContext = CreateJobExecutionContext(new DateTime(2026, 1, 12, 10, 20, 20), TimeSpan.FromMinutes(30));
+            _ = ArrangeSingleSlot("10:00", "12:00");
+
+            // Act
+            await this.sendPlanningCommandJob.Execute(mockJobExecutionContext.Object);
+
+            // Assert
+            this.mockLoraWANCommandService.Verify(x => x.ExecuteLoRaWANCommand(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            MockRepository.VerifyAll();
+        }
+
+        [Test]
+        public async Task Execute_NoPreviousFireTime_ShouldEvaluateDefaultInterval()
+        {
+            // Arrange: first run, the window defaults to the evaluation interval before the scheduled fire time
+            var scheduledFireTime = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(new DateTime(2026, 1, 12, 10, 0, 20), TimeZoneInfo.Local), TimeSpan.Zero);
+            var mockJobExecutionContext = MockRepository.Create<IJobExecutionContext>();
+            _ = mockJobExecutionContext.Setup(x => x.ScheduledFireTimeUtc).Returns(scheduledFireTime);
+            _ = mockJobExecutionContext.Setup(x => x.PreviousFireTimeUtc).Returns((DateTimeOffset?)null);
+
+            var (deviceId, commandId) = ArrangeSingleSlot("10:00", "12:00");
+
+            _ = this.mockLoraWANCommandService.Setup(x => x.ExecuteLoRaWANCommand(deviceId, commandId)).Returns(Task.CompletedTask);
+
+            // Act
+            await this.sendPlanningCommandJob.Execute(mockJobExecutionContext.Object);
+
+            // Assert
+            this.mockLoraWANCommandService.Verify(x => x.ExecuteLoRaWANCommand(deviceId, commandId), Times.Once);
+            MockRepository.VerifyAll();
+        }
+
+        [Test]
+        public async Task Execute_NoFireTimes_ShouldUseCurrentTimeAndEvaluatePlannings()
+        {
+            // Arrange
+            var mockJobExecutionContext = MockRepository.Create<IJobExecutionContext>();
+            _ = mockJobExecutionContext.Setup(x => x.ScheduledFireTimeUtc).Returns((DateTimeOffset?)null);
+            _ = mockJobExecutionContext.Setup(x => x.PreviousFireTimeUtc).Returns((DateTimeOffset?)null);
+
+            _ = ArrangeSingleSlot("10:00", "12:00");
+
+            // Act
+            await this.sendPlanningCommandJob.Execute(mockJobExecutionContext.Object);
+
+            // Assert
+            this.mockPlanningService.Verify(x => x.GetPlannings(), Times.Once);
+        }
+
+        [Test]
+        public async Task Execute_SlotEndingBeforeItsStart_ShouldNotSendCommand()
+        {
+            // Arrange: the slot starts inside the window but is invalid (end before start)
+            var mockJobExecutionContext = CreateJobExecutionContext(new DateTime(2026, 1, 12, 10, 0, 20));
+            _ = ArrangeSingleSlot("10:00", "09:00");
+
+            // Act
+            await this.sendPlanningCommandJob.Execute(mockJobExecutionContext.Object);
+
+            // Assert
+            this.mockLoraWANCommandService.Verify(x => x.ExecuteLoRaWANCommand(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            MockRepository.VerifyAll();
+        }
+
+        private Mock<IJobExecutionContext> CreateJobExecutionContext(DateTime scheduledLocalFireTime, TimeSpan? sincePreviousFire = null)
         {
             var scheduledFireTime = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(scheduledLocalFireTime, TimeZoneInfo.Local), TimeSpan.Zero);
             var mockJobExecutionContext = MockRepository.Create<IJobExecutionContext>();
 
             _ = mockJobExecutionContext.Setup(x => x.ScheduledFireTimeUtc).Returns(scheduledFireTime);
-            _ = mockJobExecutionContext.Setup(x => x.PreviousFireTimeUtc).Returns(scheduledFireTime - SendPlanningCommandJob.EvaluationInterval);
+            _ = mockJobExecutionContext.Setup(x => x.PreviousFireTimeUtc).Returns(scheduledFireTime - (sincePreviousFire ?? SendPlanningCommandJob.EvaluationInterval));
 
             return mockJobExecutionContext;
         }
