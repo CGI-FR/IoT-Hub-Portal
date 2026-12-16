@@ -1,6 +1,8 @@
 ﻿@page "/devices"
 @inherits AuthorizedComponentBase
 
+@using System.Text
+
 @attribute [Authorize]
 
 @inject IDialogService DialogService
@@ -301,23 +303,24 @@
                     break;
             }
 
-            var uri = $"api/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchID)}&searchStatus={searchStatus}&searchState={searchState}&orderBy={orderBy}";
+            var uriBuilder = new StringBuilder($"api/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchID)}&searchStatus={searchStatus}&searchState={searchState}&orderBy={orderBy}");
 
             foreach (var modelId in selectedModelIds)
             {
-                uri += $"&modelId={HttpUtility.UrlEncode(modelId)}";
+                uriBuilder.Append($"&modelId={HttpUtility.UrlEncode(modelId)}");
             }
 
             foreach (var searchTag in searchTags.Where(c => !string.IsNullOrEmpty(c.Value)))
             {
-                uri += $"&tag.{searchTag.Key}={searchTag.Value}";
+                uriBuilder.Append($"&tag.{searchTag.Key}={searchTag.Value}");
             }
 
             foreach (var label in selectedLabels)
             {
-                uri += $"&labels={label.Name}";
+                uriBuilder.Append($"&labels={label.Name}");
             }
 
+            var uri = uriBuilder.ToString();
             var result = await DeviceClientService.GetDevices(uri);
 
             return new TableData<DeviceListItem>

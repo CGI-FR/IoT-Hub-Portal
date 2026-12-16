@@ -32,7 +32,7 @@
                             <MudTextField @bind-Value="@Planning.Name" For="@(() => Planning.Name)" Label="Name" Margin="Margin.Dense" Variant="Variant.Outlined" Required="true" />
                         </MudItem>
                         <MudTd DataLabel="Command" Style="text-align: center;">
-                            <MudSelect @bind-Value="@SelectedModel" Label=" Device Model" Margin="Margin.Dense" Variant="Variant.Outlined" Disabled="@((Mode == "New") ? false : true)">
+                            <MudSelect @bind-Value="@SelectedModel" Label=" Device Model" Margin="Margin.Dense" Variant="Variant.Outlined" Disabled="@(Mode != "New")">
                                 @foreach (string model in commandDictionary.Keys.ToList())
                                 {
                                     <MudSelectItem Value="@(model)">@model</MudSelectItem>
@@ -268,7 +268,7 @@
     public string DefaultDeviceModel { get; set; } = "Choose a Device Model";
 
     public IEnumerable<IDeviceModel> DeviceModels = new List<IDeviceModel>();
-    Dictionary<string, List<DeviceModelCommandDto>> commandDictionary = new();
+    private readonly Dictionary<string, List<DeviceModelCommandDto>> commandDictionary = new();
 
     private bool isProcessing;
 
@@ -309,7 +309,13 @@
     {
         var last = ScheduleList.LastOrDefault();
 
-        if (ScheduleList.Count == 0 || (last?.Start is not null && last?.End is not null && last?.CommandId is not null))
+        if (ScheduleList.Count == 0)
+        {
+            ScheduleList.Add(new ScheduleDto());
+            return;
+        }
+
+        if (last is not null && last.Start is not null && last.End is not null && last.CommandId is not null)
         {
             ScheduleDto newSchedule = new ScheduleDto { Start = last.End };
             ScheduleList.Add(newSchedule);
