@@ -67,9 +67,7 @@
                                             Title="Device model"
                                             Sortable="true" />
                             <TemplateColumn Title="Device name"
-                                            Sortable="true"
-                                            SortBy="@(device => device.DeviceName)"
-                                            InitialDirection="SortDirection.Ascending">
+                                            Sortable="true">
                                 <CellTemplate>
                                     <MudText Class="d-flex align-center">
                                         @context.Item.DeviceName
@@ -189,7 +187,12 @@
 
         DeviceModels = (await DeviceModelsClientService.GetDeviceModelsAsync(filter)).Items.ToList();
         deviceModelsById = DeviceModels.ToDictionary(model => model.ModelId, model => model);
-        Devices = (await DeviceClientService.GetDevices("api/devices?pageSize=10000")).Items.ToList();
+        // Devices already on this layer are listed first, then everything is ordered by name.
+        // The order is computed once so rows don't jump while (un)selecting devices.
+        Devices = (await DeviceClientService.GetDevices("api/devices?pageSize=10000")).Items
+            .OrderByDescending(x => x.LayerId == InitLayer.Id)
+            .ThenBy(x => x.DeviceName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         selectedDevices = new HashSet<DeviceListItem>(Devices.Where(x => x.LayerId == InitLayer.Id));
 
         // If the layer is linked to a planning with a specific device model, filter and auto-select that model
