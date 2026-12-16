@@ -10,10 +10,7 @@
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
     <MudGrid>
         <MudItem xs="12">
-            <DeviceModelSearch OnSearch=@(async args => await Search(args)) />
-        </MudItem>
-        <MudItem xs="12">
-            <MudTable T="DeviceModelDto" ServerData=@LoadDeviceModels Loading="@IsLoading" @ref="table" Dense=true Hover=true Bordered=true Striped=true OnRowClick="@((e) => GoToDetails(e.Item))" RowStyle="cursor: pointer;">
+            <MudTable T="DeviceModelDto" ServerData=@LoadDeviceModels Loading="@isTableLoading" @ref="table" CustomHeader="true" Dense=true Hover=true Bordered=true Striped=true OnRowClick="@((e) => GoToDetails(e.Item))" RowStyle="cursor: pointer;">
                 <ColGroup>
                     <col style="width: 5%;" />
                     <col style="width: 30%;" />
@@ -39,7 +36,23 @@
                 </ToolBarContent>
                 <HeaderContent>
                     <MudTh></MudTh>
-                    <MudTh><MudTableSortLabel SortLabel="Name" T="DeviceModelDto" id="NameLabel">Name</MudTableSortLabel></MudTh>
+                    <MudTh>
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <MudTableSortLabel SortLabel="Name" T="DeviceModelDto" id="NameLabel" InitialDirection="SortDirection.Ascending">Model Name</MudTableSortLabel>
+                            <div style="position: relative; margin-left: auto;" @onclick:stopPropagation="true">
+                                <MudTooltip Text="Filter by name or description">
+                                    <MudIconButton id="searchFilterButton" Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small"
+                                                   Color="@(string.IsNullOrEmpty(searchText) ? Color.Default : Color.Primary)" OnClick="ToggleSearchFilter" />
+                                </MudTooltip>
+                                <MudOverlay Visible="@searchFilterOpen" OnClick="CloseSearchFilter" ZIndex="1100" />
+                                <MudPopover Open="@searchFilterOpen" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="pa-2">
+                                    <MudTextField T="string" Value="searchText" ValueChanged="OnSearchTextChanged" Placeholder="Filter by name or description" id="searchText"
+                                                  Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" AutoFocus="true"
+                                                  Immediate="true" DebounceInterval="400" Style="min-width: 250px;" />
+                                </MudPopover>
+                            </div>
+                        </div>
+                    </MudTh>
                     <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="Description" T="DeviceModelDto" id="DescriptionLabel">Description</MudTableSortLabel></MudTh>
                     <MudTh Style="text-align: center">Details</MudTh>
                     @if (canWrite)
@@ -103,9 +116,9 @@
 
     private readonly Dictionary<int, string> pages = new();
 
-    //private List<DeviceModelDto> DeviceModelList = new List<DeviceModelDto>();
-
-    private DeviceModelSearchInfo deviceModelSearchInfo = new();
+    private string searchText = string.Empty;
+    private bool searchFilterOpen;
+    private bool isTableLoading;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,7 +141,7 @@
     {
         try
         {
-            IsLoading = true;
+            isTableLoading = true;
 
             string orderBy = default!;
 
@@ -144,7 +157,7 @@
 
             var result = await DeviceModelsClientService.GetDeviceModelsAsync(new DeviceModelFilter
             {
-                SearchText = this.deviceModelSearchInfo.SearchText!,
+                SearchText = this.searchText,
                 PageNumber = state.Page,
                 PageSize = state.PageSize,
                 OrderBy = new string[] { orderBy }
@@ -163,7 +176,7 @@
         }
         finally
         {
-            IsLoading = false;
+            isTableLoading = false;
         }
     }
 
@@ -180,8 +193,7 @@
         }
 
         // Update the list of devices after the deletion
-        // await LoadDeviceModels();
-        await Search();
+        await table.ReloadServerData();
     }
 
     private void GoToDetails(DeviceModelDto item)
@@ -189,17 +201,13 @@
         navigationManager.NavigateTo($"/device-models/{item.ModelId}{((item.SupportLoRaFeatures && Portal.IsLoRaSupported) ? "?isLora=true" : "")}");
     }
 
-    private async Task Search(DeviceModelSearchInfo? deviceModelSearchInfo = null)
-    {
-        if (deviceModelSearchInfo == null)
-        {
-            this.deviceModelSearchInfo = new();
-        }
-        else
-        {
-            this.deviceModelSearchInfo = deviceModelSearchInfo;
-        }
+    private void ToggleSearchFilter() => this.searchFilterOpen = !this.searchFilterOpen;
 
+    private void CloseSearchFilter() => this.searchFilterOpen = false;
+
+    private async Task OnSearchTextChanged(string value)
+    {
+        this.searchText = value ?? string.Empty;
         await table.ReloadServerData();
     }
 

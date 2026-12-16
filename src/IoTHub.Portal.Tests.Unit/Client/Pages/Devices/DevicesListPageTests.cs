@@ -33,6 +33,9 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             _ = Services.AddSingleton(this.mockLayerClientService.Object);
             _ = Services.AddSingleton(new PortalSettings { IsLoRaSupported = true });
 
+            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(null))
+                .ReturnsAsync(new PaginationResult<DeviceModelDto> { Items = new List<DeviceModelDto>() });
+
             _ = this.mockPermissionsService.Setup(service => service.GetUserPermissions())
                 .ReturnsAsync(new[]
                     { PortalPermissions.DeviceRead, PortalPermissions.DeviceWrite, PortalPermissions.DeviceExecute, PortalPermissions.DeviceExport, PortalPermissions.DeviceImport });
@@ -51,7 +54,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
                 .ReturnsAsync(Array.Empty<LabelDto>());
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = Guid.NewGuid().ToString(), IsEnabled = true } }
@@ -64,8 +67,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
 
             // Assert
-            cut.WaitForAssertion(() => cut.Find(".mud-expansion-panels .mud-expand-panel .mud-expand-panel-header .mud-expand-panel-text").TextContent.Should().Be("Search panel"));
-            cut.WaitForAssertion(() => cut.Find(".mud-expansion-panels .mud-expand-panel").ClassList.Should().NotContain("Search panel should be collapsed"));
+            cut.WaitForAssertion(() => cut.FindAll(".mud-expansion-panels").Count.Should().Be(0));
+            cut.WaitForAssertion(() => cut.FindAll("table thead #searchFilterButton").Count.Should().Be(1));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(1));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
@@ -88,7 +91,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
                 .ReturnsAsync(Array.Empty<LabelDto>());
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, LayerId = layerId } }
@@ -120,7 +123,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
                 .ReturnsAsync(Array.Empty<LabelDto>());
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, LayerId = layerId } }
@@ -137,11 +140,20 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         }
 
         [Test]
-        public async Task WhenResetFilterButtonClickShouldClearFilters()
+        public void TypingInSearchFieldShouldReloadDevicesWithSearchText()
         {
             // Arrange
+            const string searchText = "my-device";
+
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem>
+                {
+                    Items = Array.Empty<DeviceListItem>()
+                });
+
+            _ = this.mockDeviceClientService.Setup(service =>
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText={searchText}&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -155,21 +167,18 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             _ = this.mockDeviceTagSettingsClientService.Setup(service => service.GetDeviceTags())
                 .ReturnsAsync(new List<DeviceTagDto>());
 
-
             // Act
+            var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<DeviceListPage>();
+            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
 
-            cut.WaitForElement("#searchID").NodeValue = Guid.NewGuid().ToString();
-            cut.WaitForElement("#searchStatusEnabled").Click();
-
-            cut.WaitForElement("#resetSearch").Click();
-            await Task.Delay(100);
+            cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#searchID").Input(searchText);
 
             // Assert
-            cut.WaitForAssertion(() => Assert.IsNull(cut.Find("#searchID").NodeValue));
-            cut.WaitForAssertion(() => Assert.AreEqual("false", cut.Find("#searchStatusEnabled").Attributes["aria-checked"].Value));
-            cut.WaitForAssertion(() => Assert.AreEqual("true", cut.Find("#searchStatusAll").Attributes["aria-checked"].Value));
-
+            cut.WaitForAssertion(() => this.mockDeviceClientService.Verify(service =>
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText={searchText}&searchStatus=&searchState=&orderBy=Name asc"), Times.Once),
+                TimeSpan.FromSeconds(3));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -178,7 +187,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -210,7 +219,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -240,7 +249,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId } }
@@ -277,7 +286,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
@@ -312,7 +321,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -338,7 +347,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ThrowsAsync(new ProblemDetailsException(new ProblemDetailsWithExceptionDetails()));
 
             _ = this.mockDeviceClientService.Setup(service => service.GetAvailableLabels())
@@ -360,62 +369,49 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         }
 
         [Test]
-        public async Task TypingSomeCharactersInTheAutocompleteShouldFilterTheDeviceModels()
+        public void SelectingModelsShouldReloadDevicesWithSelectedModelIds()
         {
             // Arrange
+            var deviceModels = new List<DeviceModelDto>
+            {
+                new() { ModelId = "model-01", Name = "model_01" },
+                new() { ModelId = "model-02", Name = "model_02" }
+            };
+
             _ = this.mockDeviceTagSettingsClientService.Setup(service => service.GetDeviceTags())
                 .ReturnsAsync(new List<DeviceTagDto>());
-
-            _ = this.mockDeviceClientService.Setup(service => service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
-                .ReturnsAsync(new PaginationResult<DeviceListItem>
-                {
-                    Items = new List<DeviceListItem>
-                    {
-                        new DeviceListItem()
-                        {
-                            DeviceID = Guid.NewGuid().ToString(),
-                            DeviceName = Guid.NewGuid().ToString(),
-                        },
-                        new DeviceListItem()
-                        {
-                            DeviceID = Guid.NewGuid().ToString(),
-                            DeviceName = Guid.NewGuid().ToString(),
-                        }
-                    }
-                });
 
             _ = this.mockDeviceClientService.Setup(service => service.GetAvailableLabels())
                 .ReturnsAsync(Array.Empty<LabelDto>());
 
-            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(It.IsAny<DeviceModelFilter>()))
-                .ReturnsAsync(new PaginationResult<DeviceModelDto>
-                {
-                    Items = new List<DeviceModelDto> { new DeviceModelDto
-                    {
-                        Name = "model_01",
-                        Description = Guid.NewGuid().ToString(),
-                    },
-                    new DeviceModelDto
-                    {
-                        Name = "model_02",
-                        Description = Guid.NewGuid().ToString(),
-                    },
-                    }
-                });
+            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(null))
+                .ReturnsAsync(new PaginationResult<DeviceModelDto> { Items = deviceModels });
 
-            // Act
+            _ = this.mockDeviceClientService.Setup(service => service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem> { Items = Array.Empty<DeviceListItem>() });
+
+            _ = this.mockDeviceClientService.Setup(service => service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc&modelId=model-01"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem> { Items = Array.Empty<DeviceListItem>() });
+
+            _ = this.mockDeviceClientService.Setup(service => service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc&modelId=model-01&modelId=model-02"))
+                .ReturnsAsync(new PaginationResult<DeviceListItem> { Items = Array.Empty<DeviceListItem>() });
+
             var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<DeviceListPage>();
+            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
 
-            cut.WaitForElement($"#{nameof(DeviceModelDto.ModelId)}").Click();
-
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll(".mud-input-helper-text").Count.Should().Be(2));
-
-            var newModelList = await cut.Instance.Search("01");
+            // Act
+            cut.WaitForElement("#searchFilterButton").Click();
+            _ = popoverProvider.WaitForElement("#ModelId");
+            popoverProvider.FindComponents<MudSelect<string>>()[0].Find(".mud-input-control").Click();
+            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll("div.mud-list-item").Count(item => item.TextContent.Contains("model_", StringComparison.Ordinal)).Should().Be(2));
+            popoverProvider.FindAll("div.mud-list-item").Single(item => item.TextContent.Contains("model_01", StringComparison.Ordinal)).Click();
+            popoverProvider.FindAll("div.mud-list-item").Single(item => item.TextContent.Contains("model_02", StringComparison.Ordinal)).Click();
 
             // Assert
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-            _ = newModelList.Count().Should().Be(2);
+            cut.WaitForAssertion(() => popoverProvider.FindComponents<MudSelect<string>>()[0].Instance.SelectedValues.Should().BeEquivalentTo(new[] { "model-01", "model-02" }));
+            cut.WaitForAssertion(() => this.mockDeviceClientService.Verify(service =>
+                service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc&modelId=model-01&modelId=model-02"), Times.Once));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -426,7 +422,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true, HasLoRaTelemetry = true } }
@@ -462,7 +458,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true, HasLoRaTelemetry = true } }
@@ -498,7 +494,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
@@ -537,7 +533,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var deviceId = Guid.NewGuid().ToString();
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
@@ -570,59 +566,6 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         }
 
         [Test]
-        public void SearchDeviceModels_InputExisingDeviceModelName_DeviceModelReturned()
-        {
-            // Arrange
-            var deviceId = Guid.NewGuid().ToString();
-
-            var deviceModels = Fixture.CreateMany<DeviceModelDto>(2).ToList();
-            var expectedDeviceModel = deviceModels.First();
-
-            _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
-                .ReturnsAsync(new PaginationResult<DeviceListItem>
-                {
-                    Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
-                });
-
-            _ = this.mockDeviceClientService.Setup(service => service.GetAvailableLabels())
-                .ReturnsAsync(Array.Empty<LabelDto>());
-
-            _ = Services.AddSingleton(new PortalSettings { IsLoRaSupported = true });
-
-            _ = this.mockDeviceTagSettingsClientService.Setup(service => service.GetDeviceTags())
-                .ReturnsAsync(new List<DeviceTagDto>());
-
-            _ = this.mockDeviceModelsClientService.Setup(service => service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => expectedDeviceModel.Name.Equals(x.SearchText, StringComparison.Ordinal))))
-                .ReturnsAsync(new PaginationResult<DeviceModelDto>
-                {
-                    Items = deviceModels.Where(x => expectedDeviceModel.Name.Equals(x.Name, StringComparison.Ordinal))
-                });
-
-            var popoverProvider = RenderComponent<MudPopoverProvider>();
-
-            var cut = RenderComponent<DeviceListPage>();
-
-            cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
-
-            var autocompleteComponent = cut.FindComponent<MudAutocomplete<DeviceModelDto>>();
-
-            // Act
-            autocompleteComponent.Find("input").Input(expectedDeviceModel.Name);
-
-            // Assert
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll("div.mud-popover-open").Count.Should().Be(1));
-            popoverProvider.WaitForAssertion(() => popoverProvider.FindAll("div.mud-list-item").Count.Should().Be(1));
-
-            var items = popoverProvider.FindComponents<MudListItem>().ToArray();
-            _ = items.Length.Should().Be(1);
-            _ = items.First().Markup.Should().Contain(expectedDeviceModel.Name);
-            items.First().Find("div.mud-list-item").Click();
-
-            cut.WaitForAssertion(() => MockRepository.VerifyAll());
-        }
-
-        [Test]
         public void ImportDevices_FileAdded_DevicesExported()
         {
             // Arrange
@@ -633,7 +576,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             };
 
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = new[] { new DeviceListItem { DeviceID = deviceId, SupportLoRaFeatures = true } }
@@ -669,17 +612,17 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
         }
 
         [Test]
-        public void Sort_ClickOnSortIdAsc_DevicesSorted()
+        public void Sort_ClickOnSortNameDesc_DevicesSorted()
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
                 });
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Id asc&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name desc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -696,30 +639,30 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var cut = RenderComponent<DeviceListPage>();
 
             // Act
-            cut.WaitForElement("#sortDeviceId").Click();
+            cut.WaitForElement("#sortDeviceName").Click();
 
             // Assert
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
         [Test]
-        public void Sort_ClickOnSortIdDesc_DevicesSorted()
+        public void Sort_ClickOnSortNameAscAfterDesc_DevicesSorted()
         {
             // Arrange
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
                 });
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Id asc&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy="))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
                 });
             _ = this.mockDeviceClientService.Setup(service =>
-                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Id desc&modelId="))
+                    service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name desc"))
                 .ReturnsAsync(new PaginationResult<DeviceListItem>
                 {
                     Items = Array.Empty<DeviceListItem>()
@@ -736,10 +679,13 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Devices
             var cut = RenderComponent<DeviceListPage>();
 
             // Act
-            cut.WaitForElement("#sortDeviceId").Click();
-            cut.WaitForElement("#sortDeviceId").Click();
+            cut.WaitForElement("#sortDeviceName").Click();
+            cut.WaitForElement("#sortDeviceName").Click();
+            cut.WaitForElement("#sortDeviceName").Click();
 
             // Assert
+            cut.WaitForAssertion(() => this.mockDeviceClientService.Verify(service =>
+                service.GetDevices($"{this.apiBaseUrl}?pageNumber=0&pageSize=10&searchText=&searchStatus=&searchState=&orderBy=Name asc"), Times.AtLeast(2)));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
     }

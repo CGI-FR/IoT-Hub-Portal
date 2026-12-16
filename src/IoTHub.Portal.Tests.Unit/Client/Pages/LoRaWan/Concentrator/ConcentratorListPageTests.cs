@@ -34,7 +34,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         public void ConcentratorListPageShouldLoadAndShowConcentrators()
         {
             // Arrange
-            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -62,7 +62,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         public void ConcentratorListPageShouldProcessProblemDetailsExceptionWhenIssueOccursOnLoadingConcentrators()
         {
             // Arrange
-            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -84,7 +84,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         {
             // Arrange
             var deviceId = Guid.NewGuid().ToString();
-            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -111,10 +111,35 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         }
 
         [Test]
+        public void ClickOnNameSortShouldCycleDescendingThenClearedThenAscending()
+        {
+            // Arrange
+            const string baseUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy={0}&searchText=";
+            var requestedUris = new List<string>();
+
+            _ = this.mockLoRaWanConcentratorClientService.Setup(service => service.GetConcentrators(It.IsAny<string>()))
+                .Callback<string>(uri => requestedUris.Add(uri))
+                .ReturnsAsync(new PaginationResult<ConcentratorDto> { Items = new List<ConcentratorDto> { new() } });
+
+            var cut = RenderComponent<ConcentratorListPage>();
+            cut.WaitForAssertion(() => requestedUris.Should().Equal(string.Format(baseUri, "Name asc")));
+
+            // Act & Assert
+            cut.Find("#sortConcentratorName").Click();
+            cut.WaitForAssertion(() => requestedUris.Last().Should().Be(string.Format(baseUri, "Name desc")));
+
+            cut.Find("#sortConcentratorName").Click();
+            cut.WaitForAssertion(() => requestedUris.Last().Should().Be(string.Format(baseUri, string.Empty)));
+
+            cut.Find("#sortConcentratorName").Click();
+            cut.WaitForAssertion(() => requestedUris.Last().Should().Be(string.Format(baseUri, "Name asc")));
+        }
+
+        [Test]
         public void ClickOnAddNewDeviceShouldNavigateToNewDevicePage()
         {
             // Arrange
-            const string expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            const string expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -143,7 +168,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         public void ClickOnRefreshShouldReloadConcentrators()
         {
             // Arrange
-            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            var expectedUri = "api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -166,13 +191,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
         {
             // Arrange
             var searchKeyword = Fixture.Create<string>();
-            var concentratorSearchInfo = new ConcentratorSearchInfo
-            {
-                SearchText = searchKeyword,
-                State = string.Empty,
-                Status = string.Empty
-            };
-            var expectedUri = $"api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText=&status=&state=";
+            var expectedUri = $"api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText=";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUri.Equals(s, StringComparison.Ordinal))))
@@ -186,7 +205,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
                     }
                 });
 
-            var expectedUriWithFilter = $"api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=&searchText={concentratorSearchInfo.SearchText}&status={concentratorSearchInfo.Status}&state={concentratorSearchInfo.State}";
+            var expectedUriWithFilter = $"api/lorawan/concentrators?pageNumber=0&pageSize=10&orderBy=Name asc&searchText={searchKeyword}";
 
             _ = this.mockLoRaWanConcentratorClientService.Setup(service =>
                     service.GetConcentrators(It.Is<string>(s => expectedUriWithFilter.Equals(s, StringComparison.Ordinal))))
@@ -198,14 +217,15 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.LoRaWan.Concentrator
                     }
                 });
 
+            var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<ConcentratorListPage>();
 
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(3));
-            cut.WaitForElement("#searchKeyword").Change(searchKeyword);
 
             // Act
-            cut.WaitForElement("#searchButton").Click();
+            cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#searchKeyword").Input(searchKeyword);
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));

@@ -36,7 +36,7 @@ namespace IoTHub.Portal.Server.Controllers.V10
         /// <param name="pageSize"></param>
         /// <param name="pageNumber"></param>
         /// <param name="orderBy"></param>
-        /// <param name="modelId"></param>
+        /// <param name="modelIds"></param>
         [HttpGet(Name = "GET LoRaWAN device list")]
         [Authorize("device:read")]
         public Task<PaginationResult<DeviceListItem>> SearchItems(
@@ -46,9 +46,9 @@ namespace IoTHub.Portal.Server.Controllers.V10
             int pageSize = 10,
             int pageNumber = 0,
             [FromQuery] string[] orderBy = null,
-            string modelId = null)
+            [FromQuery(Name = "modelId")] string[] modelIds = null)
         {
-            return GetItems("GET LoRaWAN device list", searchText, searchStatus, searchState, pageSize, pageNumber, orderBy, modelId);
+            return GetItems("GET LoRaWAN device list", searchText, searchStatus, searchState, pageSize, pageNumber, orderBy, modelIds);
         }
 
         /// <summary>

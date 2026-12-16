@@ -30,7 +30,7 @@ namespace IoTHub.Portal.Server.Controllers.v1._0
         /// <param name="pageSize"></param>
         /// <param name="pageNumber"></param>
         /// <param name="orderBy"></param>
-        /// <param name="modelId"></param>
+        /// <param name="modelIds"></param>
         /// <param name="labels"></param>
         /// <param name="layerId"></param>
         [HttpGet(Name = "GET Device list")]
@@ -42,11 +42,11 @@ namespace IoTHub.Portal.Server.Controllers.v1._0
             int pageSize = 10,
             int pageNumber = 0,
             [FromQuery] string[] orderBy = null,
-            string modelId = null,
+            [FromQuery(Name = "modelId")] string[] modelIds = null,
             [FromQuery] string[] labels = null,
             string layerId = null)
         {
-            return GetItems("GET Device list", searchText, searchStatus, searchState, pageSize, pageNumber, orderBy, modelId, labels, layerId);
+            return GetItems("GET Device list", searchText, searchStatus, searchState, pageSize, pageNumber, orderBy, modelIds, labels, layerId);
         }
 
         /// <summary>

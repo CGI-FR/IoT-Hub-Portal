@@ -47,6 +47,32 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Planning
         }
 
         [Test]
+        public async Task OnInitializedAsync_MixedCaseNames_SortsBeforePaginationAndAllowsDescending()
+        {
+            var names = new[] { "Zulu", "bravo", "Alpha", "kilo", "Juliet", "india", "Hotel", "golf", "Foxtrot", "echo", "Delta", "charlie" };
+            var plannings = names.Select(name => new PlanningDto { Name = name }).ToList();
+            _ = this.mockPlanningClientService.Setup(service => service.GetPlannings()).ReturnsAsync(plannings);
+
+            var cut = RenderComponent<PlanningListPage>();
+            var ascending = new[] { "Alpha", "bravo", "charlie", "Delta", "echo", "Foxtrot", "golf", "Hotel", "india", "Juliet" };
+            cut.WaitForAssertion(() => cut.FindAll("td[data-label='Name']").Select(cell => cell.TextContent.Trim()).Should().Equal(ascending));
+
+            var table = cut.FindComponent<MudTable<PlanningDto>>();
+            await cut.InvokeAsync(() => table.Instance.NavigateTo(1));
+            cut.WaitForAssertion(() => cut.FindAll("td[data-label='Name']").Select(cell => cell.TextContent.Trim()).Should().Equal("kilo", "Zulu"));
+
+            await cut.InvokeAsync(() => table.Instance.NavigateTo(0));
+            cut.Find("#NameLabel").Click();
+            cut.WaitForAssertion(() => cut.FindAll("td[data-label='Name']").Select(cell => cell.TextContent.Trim()).Should().Equal(
+                "Zulu", "kilo", "Juliet", "india", "Hotel", "golf", "Foxtrot", "echo", "Delta", "charlie"));
+
+            cut.Find("#NameLabel").Click();
+            cut.WaitForAssertion(() => cut.FindAll("td[data-label='Name']").Select(cell => cell.TextContent.Trim()).Should().Equal(names.Take(10)));
+            cut.Find("#NameLabel").Click();
+            cut.WaitForAssertion(() => cut.FindAll("td[data-label='Name']").Select(cell => cell.TextContent.Trim()).Should().Equal(ascending));
+        }
+
+        [Test]
         public void OnInitializedAsync_ErrorListPlanningPage()
         {
             _ = this.mockPlanningClientService.Setup(service => service.GetPlannings())
@@ -83,8 +109,11 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Planning
         [Test]
         public void OnInitializedAsync_ListDetailPlanningPage()
         {
-            var expectedPlanningsNumber = 10;
-            var expectedPlannings = Fixture.CreateMany<PlanningDto>(expectedPlanningsNumber).ToList();
+            var expectedPlannings = new List<PlanningDto>
+            {
+                new PlanningDto { Id = "second", Name = "Zulu" },
+                new PlanningDto { Id = "first", Name = "alpha" }
+            };
 
             _ = this.mockPlanningClientService.Setup(service => service.GetPlannings())
                 .ReturnsAsync(expectedPlannings);
@@ -96,7 +125,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.Planning
             planningListDetailDetail.Click();
 
             // Assert
-            cut.WaitForAssertion(() => this.mockNavigationManager.Uri.Should().EndWith($"/planning/{expectedPlannings[0].Id}"));
+            cut.WaitForAssertion(() => this.mockNavigationManager.Uri.Should().EndWith($"/planning/{expectedPlannings[1].Id}"));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 

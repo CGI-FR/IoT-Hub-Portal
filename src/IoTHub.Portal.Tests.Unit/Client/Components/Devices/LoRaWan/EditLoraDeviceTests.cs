@@ -236,6 +236,48 @@ namespace IoTHub.Portal.Tests.Unit.Client.Components.Devices.LoRaWan
         }
 
         [Test]
+        public void CommandsShouldBeOrderedByNameAscending()
+        {
+            // Arrange
+            var model = new LoRaDeviceModelDto
+            {
+                ModelId = Guid.NewGuid().ToString(),
+            };
+            var commands = new List<DeviceModelCommandDto>
+            {
+                new DeviceModelCommandDto { Name = "C command" },
+                new DeviceModelCommandDto { Name = "A command" },
+                new DeviceModelCommandDto { Name = "B command" }
+            };
+
+            var device = new LoRaDeviceDetails()
+            {
+                ModelId = model.ModelId,
+                AlreadyLoggedInOnce = true
+            };
+
+            _ = this.mockLoRaWanDeviceClientService.Setup(c => c.GetGatewayIdList())
+                .ReturnsAsync(Fixture.Create<LoRaGatewayIDList>);
+
+            // Act
+            var cut = RenderComponent<EditLoraDevice>(
+                ComponentParameter.CreateParameter(nameof(EditLoraDevice.LoRaDevice), device),
+                ComponentParameter.CreateParameter(nameof(EditLoraDevice.LoRaDeviceModelDto), model),
+                ComponentParameter.CreateParameter(nameof(EditLoraDevice.Commands), commands),
+                ComponentParameter.CreateParameter(nameof(EditLoraDevice.CanWrite), true),
+                ComponentParameter.CreateParameter(nameof(EditLoraDevice.CanExec), true));
+
+            // Assert
+            cut.WaitForAssertion(() =>
+            {
+                var names = cut.FindAll("#LoRaWANCommandsTable tbody tr")
+                    .Select(row => row.TextContent.Trim())
+                    .ToList();
+                _ = names.Should().Equal("A command", "B command", "C command");
+            });
+        }
+
+        [Test]
         public void WhenClickToSendCommandShouldExecuteCommandToService()
         {
             // Arrange

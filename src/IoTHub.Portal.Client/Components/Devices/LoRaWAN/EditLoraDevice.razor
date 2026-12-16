@@ -173,7 +173,9 @@
                             <col style="width: 30%;" />
                         </ColGroup>
                         <HeaderContent>
-                            <MudTh>Name</MudTh>
+                            <MudTh>
+                                <MudTableSortLabel T="DeviceModelCommandDto" SortBy="@(command => command.Name)" InitialDirection="SortDirection.Ascending">Name</MudTableSortLabel>
+                            </MudTh>
                             <MudTh Style="text-align: center">Execute</MudTh>
                         </HeaderContent>
                         <RowTemplate Context="CommandContext">

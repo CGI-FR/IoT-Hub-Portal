@@ -30,7 +30,7 @@ namespace IoTHub.Portal.Server.Controllers.V10
         /// <param name="pageSize"></param>
         /// <param name="pageNumber"></param>
         /// <param name="orderBy"></param>
-        /// <param name="modelId"></param>
+        /// <param name="modelIds"></param>
         /// <param name="labels"></param>
         /// <param name="layerId"></param>
         protected async Task<PaginationResult<DeviceListItem>> GetItems(
@@ -41,7 +41,7 @@ namespace IoTHub.Portal.Server.Controllers.V10
             int pageSize = 10,
             int pageNumber = 0,
             string[] orderBy = null,
-            string modelId = null,
+            string[] modelIds = null,
             string[] labels = null,
             string layerId = null)
         {
@@ -54,7 +54,7 @@ namespace IoTHub.Portal.Server.Controllers.V10
                 pageNumber,
                 orderBy,
                 GetTagsFromQueryString(Request.Query),
-                modelId,
+                modelIds?.ToList(),
                 labels?.ToList(),
                 layerId);
 

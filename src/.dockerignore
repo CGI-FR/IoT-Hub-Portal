@@ -22,5 +22,8 @@
 **/secrets.dev.yaml
 **/values.dev.yaml
 **/_ReSharper.Caches
+**/IoTHub.Portal.Tests.*
+**/AzureIoTHub.*
+TestResults
 LICENSE
 README.md

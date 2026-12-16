@@ -1,6 +1,8 @@
 ﻿@page "/devices"
 @inherits AuthorizedComponentBase
 
+@using System.Text
+
 @attribute [Authorize]
 
 @inject IDialogService DialogService
@@ -15,88 +17,13 @@
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
     <MudGrid>
         <MudItem xs="12">
-            <MudExpansionPanels>
-                <MudExpansionPanel Text="Search panel">
-                    <MudGrid>
-                        <MudItem xs="12" md="6">
-                            <MudTextField @bind-Value="searchID" Placeholder="DeviceID / DeviceName" id="searchID"></MudTextField>
-                        </MudItem>
-                        @foreach (DeviceTagDto tag in TagList)
-                        {
-                            if (tag.Searchable)
-                            {
-                                <MudItem xs="12" md="6">
-                                    <MudTextField @bind-Value="searchTags[tag.Name]" Placeholder="@tag.Label"></MudTextField>
-                                </MudItem>
-                            }
-                        }
-
-                        <MudItem xs="12" md="6">
-                            <MudSelect T="LabelDto" Label="Labels" MultiSelection="true" @bind-SelectedValues="selectedLabels"
-                                       MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))"
-                                       Variant="Variant.Outlined">
-                                @foreach (var label in labels)
-                                {
-                                    <MudSelectItem T="LabelDto" Value="@label">
-                                        <MudChip Text="@label.Name" Color="Color.Primary" Style="@($"background-color: {label.Color};")" />
-                                    </MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-
-                        <MudItem xs="12" md="6">
-                            <MudAutocomplete T="DeviceModelDto"
-                                             id="@nameof(DeviceModelDto.ModelId)"
-                                             @bind-Value="Model"
-                                             SearchFunc="@Search"
-                                             Label="Model"
-                                             Dense=true
-                                             For=@(() => this.Model)
-                                             Variant="Variant.Outlined"
-                                             ToStringFunc="@(x => x?.Name)"
-                                             ResetValueOnEmptyText=true
-                                             Immediate=true
-                                             Clearable=true
-                                             CoerceText=true
-                                             CoerceValue=false>
-                                <ItemTemplate>
-                                    @context.Name
-                                    <MudText Typo="Typo.subtitle1" Class="mud-input-helper-text">
-                                        @((!string.IsNullOrEmpty(@context.Description) && @context.Description.Length > 100) ? @context.Description.Substring(0, 100) + "..." : @context.Description)
-                                    </MudText>
-                                </ItemTemplate>
-                            </MudAutocomplete>
-                        </MudItem>
-                        <MudGrid>
-                            <MudItem sm="12" md="6">
-                                <MudText>Status</MudText>
-                                <MudRadioGroup @bind-SelectedOption="@searchStatus" Style="display:flex;align-items:baseline" id="searchStatus">
-                                    <MudItem md="4" sm="12">
-                                        <MudRadio Option=@("true") Color="Color.Primary" id="searchStatusEnabled">Enabled</MudRadio>
-                                    </MudItem>
-                                    <MudItem md="4" sm="12">
-                                        <MudRadio Option=@("false") Color="Color.Primary" id="searchDisabled">Disabled</MudRadio>
-                                    </MudItem>
-                                    <MudItem md="4" sm="12">
-                                        <MudRadio Option=@("") Color="Color.Secondary" id="searchStatusAll">All</MudRadio>
-                                    </MudItem>
-                                </MudRadioGroup>
-
-                            </MudItem>
-                        </MudGrid>
-
-                        <MudItem xs="12">
-                            <MudButton Variant="Variant.Outlined" Color="Color.Success" Style="margin:0.5em;" id="searchButton" OnClick=Search>Search</MudButton>
-                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Style="margin:0.5em;" OnClick="Reset" id="resetSearch">Reset</MudButton>
-                        </MudItem>
-
-                    </MudGrid>
-
-                </MudExpansionPanel>
-            </MudExpansionPanels>
-        </MudItem>
-        <MudItem xs="12">
-            <MudTable T="DeviceListItem" ServerData=@LoadItems Dense=true Hover=true Bordered=true Striped=true @ref="table" Loading="@IsLoading" OnRowClick="@((e) => GoToDetails(e.Item))" RowStyle="cursor: pointer;">
+            <MudTable T="DeviceListItem" ServerData=@LoadItems
+                      Dense=true Hover=true Bordered=true Striped=true
+                      CustomHeader="true"
+                      @ref="table" Loading="@IsLoading"
+                      OnRowClick="@((e) => GoToDetails(e.Item))"
+                      RowStyle="cursor: pointer;"
+                      SortLabel="Sort by">
                 <ColGroup>
                     <col style="width: 5%;" />
                     <col style="width: 40%;" />
@@ -155,22 +82,51 @@
                             }
                         </MudPopover>
                     </MudButton>
-
                 </ToolBarContent>
                 <HeaderContent>
-                    <MudTh></MudTh>
-                    <MudTh><MudTableSortLabel id="sortDeviceId" SortLabel="Id" T="DeviceListItem">Device</MudTableSortLabel></MudTh>
-                    <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="IsEnabled" T="DeviceListItem">Allowed</MudTableSortLabel></MudTh>
-                    <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="LastActivityTime" T="DeviceListItem">Last activity time</MudTableSortLabel></MudTh>
-                    @if (Portal.IsLoRaSupported)
-                    {
-                        <MudTh Style="text-align: center">Telemetry</MudTh>
-                    }
-                    <MudTh Style="text-align: center">See details</MudTh>
-                    @if (canWrite)
-                    {
-                        <MudTh Style="text-align: center">Delete</MudTh>
-                    }
+                    <MudTHeadRow>
+                        <MudTh></MudTh>
+                        <MudTh>
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <MudTableSortLabel id="sortDeviceName" SortLabel="Name" T="DeviceListItem" InitialDirection="SortDirection.Ascending">Device</MudTableSortLabel>
+                                <div style="position: relative; margin-left: auto;" @onclick:stopPropagation="true">
+                                    <MudTooltip Text="Filter devices">
+                                        <MudIconButton id="searchFilterButton" Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small"
+                                                       Color="@(string.IsNullOrEmpty(searchID) && !selectedModelIds.Any() ? Color.Default : Color.Primary)" OnClick="ToggleSearchFilter" />
+                                    </MudTooltip>
+                                    <MudOverlay Visible="@searchFilterOpen" OnClick="CloseSearchFilter" ZIndex="1100" />
+                                    <MudPopover Open="@searchFilterOpen" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="pa-2">
+                                        <MudStack Spacing="2" Style="min-width: 250px;">
+                                            <MudTextField T="string" Value="searchID" ValueChanged="OnSearchIdChanged" Placeholder="Filter by DevEUI or Name" id="searchID"
+                                                          Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" AutoFocus="true"
+                                                          Immediate="true" DebounceInterval="400" />
+                                            <MudSelect T="string" id="@nameof(DeviceModelDto.ModelId)" Label="Models" MultiSelection="true"
+                                                       SelectedValues="selectedModelIds" SelectedValuesChanged="OnModelsChanged"
+                                                       ToStringFunc="@GetModelName"
+                                                       MultiSelectionTextFunc="@(new Func<List<string>, string>(GetModelsSelectionText))"
+                                                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Clearable="true">
+                                                @foreach (var model in deviceModels)
+                                                {
+                                                    <MudSelectItem T="string" Value="@model.ModelId">@model.Name</MudSelectItem>
+                                                }
+                                            </MudSelect>
+                                        </MudStack>
+                                    </MudPopover>
+                                </div>
+                            </div>
+                        </MudTh>
+                        <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="IsEnabled" T="DeviceListItem">Allowed</MudTableSortLabel></MudTh>
+                        <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="LastActivityTime" T="DeviceListItem">Last activity time</MudTableSortLabel></MudTh>
+                        @if (Portal.IsLoRaSupported)
+                        {
+                            <MudTh Style="text-align: center">Telemetry</MudTh>
+                        }
+                        <MudTh Style="text-align: center">See details</MudTh>
+                        @if (canWrite)
+                        {
+                            <MudTh Style="text-align: center">Delete</MudTh>
+                        }
+                    </MudTHeadRow>
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd Style="text-align: center; padding: 0px;">
@@ -274,13 +230,15 @@
     public Error? Error { get; set; }
 
     private string? searchID = "";
+    private bool searchFilterOpen;
     private string? searchStatus;
     private string? searchState;
 
     private MudTable<DeviceListItem>? table;
     private Dictionary<string, string> searchTags = new();
 
-    private DeviceModelDto Model { get; set; } = default!;
+    private IEnumerable<DeviceModelDto> deviceModels = new List<DeviceModelDto>();
+    private IEnumerable<string> selectedModelIds = new List<string>();
 
     private IEnumerable<DeviceTagDto> TagList { get; set; } = new List<DeviceTagDto>();
 
@@ -293,6 +251,8 @@
 
         try
         {
+            deviceModels = (await DeviceModelsClientService.GetDeviceModelsAsync()).Items;
+
             // Gets the custom tags that can be searched via the panel
             TagList = await DeviceTagSettingsClientService.GetDeviceTags();
             foreach (var tag in TagList)
@@ -343,18 +303,24 @@
                     break;
             }
 
-            var uri = $"api/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchID)}&searchStatus={searchStatus}&searchState={searchState}&orderBy={orderBy}&modelId={this.Model?.ModelId}";
+            var uriBuilder = new StringBuilder($"api/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchID)}&searchStatus={searchStatus}&searchState={searchState}&orderBy={orderBy}");
+
+            foreach (var modelId in selectedModelIds)
+            {
+                uriBuilder.Append($"&modelId={HttpUtility.UrlEncode(modelId)}");
+            }
 
             foreach (var searchTag in searchTags.Where(c => !string.IsNullOrEmpty(c.Value)))
             {
-                uri += $"&tag.{searchTag.Key}={searchTag.Value}";
+                uriBuilder.Append($"&tag.{searchTag.Key}={searchTag.Value}");
             }
 
             foreach (var label in selectedLabels)
             {
-                uri += $"&labels={label.Name}";
+                uriBuilder.Append($"&labels={label.Name}");
             }
 
+            var uri = uriBuilder.ToString();
             var result = await DeviceClientService.GetDevices(uri);
 
             return new TableData<DeviceListItem>
@@ -400,6 +366,42 @@
         table?.ReloadServerData();
     }
 
+    private void ToggleSearchFilter() => this.searchFilterOpen = !this.searchFilterOpen;
+
+    private void CloseSearchFilter() => this.searchFilterOpen = false;
+
+    private async Task OnSearchIdChanged(string? value)
+    {
+        searchID = value;
+
+        if (table is not null)
+        {
+            await table.ReloadServerData();
+        }
+    }
+
+    private async Task OnModelsChanged(IEnumerable<string>? values)
+    {
+        selectedModelIds = values?.ToList() ?? new List<string>();
+
+        if (table is not null)
+        {
+            await table.ReloadServerData();
+        }
+    }
+
+    private string GetModelName(string modelId)
+    {
+        return deviceModels.FirstOrDefault(model => model.ModelId == modelId)?.Name ?? modelId;
+    }
+
+    private string GetModelsSelectionText(List<string> selectedValues)
+    {
+        return selectedValues.Count <= 2
+            ? string.Join(", ", selectedValues)
+            : $"{selectedValues.Count} models selected";
+    }
+
     private void Refresh()
     {
         table?.ReloadServerData();
@@ -430,26 +432,6 @@
     private void GoToDetails(DeviceListItem item)
     {
         NavigationManager.NavigateTo($"devices/{item.DeviceID}{((item.SupportLoRaFeatures && Portal.IsLoRaSupported) ? "?isLora=true" : "")}");
-    }
-
-    /// <summary>
-    /// Allows to autocomplete the Device Model field in the form.
-    /// </summary>
-    /// <param name="value">Text entered in the field</param>
-    /// <returns>Item of the device model list that matches the user's value</returns>
-    public async Task<IEnumerable<DeviceModelDto>> Search(string value)
-    {
-        var filter = new DeviceModelFilter
-        {
-            SearchText = value,
-            PageNumber = 0,
-            PageSize = 10,
-            OrderBy = new string[]
-            {
-                string.Empty
-            }
-        };
-        return (await DeviceModelsClientService.GetDeviceModelsAsync(filter)).Items.ToList();
     }
 
     private async Task ExportDeviceList()

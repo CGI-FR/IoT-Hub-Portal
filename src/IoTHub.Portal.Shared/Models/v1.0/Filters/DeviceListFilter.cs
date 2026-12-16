@@ -11,7 +11,7 @@ namespace IoTHub.Portal.Shared.Models.v10.Filters
 
         public Dictionary<string, string> Tags { get; set; } = new Dictionary<string, string>();
 
-        public string ModelId { get; set; } = default!;
+        public List<string> ModelIds { get; set; } = new();
 
         public List<string> Labels { get; set; } = new();
 

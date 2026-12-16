@@ -4,7 +4,7 @@
 @attribute [Authorize]
 
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
-    <EditPlanning planning=@Planning scheduleList=@ScheduleList mode="New" CanWrite="@canWrite" />
+    <EditPlanning Planning=@Planning ScheduleList=@ScheduleList Mode="New" CanWrite="@canWrite" />
 </AuthorizedContent>
 
 @code {

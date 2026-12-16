@@ -10,11 +10,8 @@
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
     <MudGrid>
         <MudItem xs="12">
-            <EdgeModelSearch OnSearch=@Search />
-        </MudItem>
-        <MudItem xs="12">
             <MudTable T="IoTEdgeModelListItem" Items="@EdgeModelList"
-                      Loading="IsLoading"
+                      Loading="isTableLoading"
                       Dense=true OnRowClick="@((e) => GoToDetails(e.Item))"
                       Hover=true Bordered=true Striped=true RowStyle="cursor: pointer;">
                 <ColGroup>
@@ -44,7 +41,23 @@
                 </ToolBarContent>
                 <HeaderContent>
                     <MudTh />
-                    <MudTh><MudTableSortLabel SortBy="new Func<IoTEdgeModelListItem, object>(x => x.Name)" id="NameLabel">Name</MudTableSortLabel></MudTh>
+                    <MudTh>
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <MudTableSortLabel SortBy="new Func<IoTEdgeModelListItem, object>(x => x.Name)" id="NameLabel">Name</MudTableSortLabel>
+                            <div style="position: relative; margin-left: auto;" @onclick:stopPropagation="true">
+                                <MudTooltip Text="Filter by model name">
+                                    <MudIconButton id="searchFilterButton" Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small"
+                                                   Color="@(string.IsNullOrEmpty(searchKeyword) ? Color.Default : Color.Primary)" OnClick="ToggleSearchFilter" />
+                                </MudTooltip>
+                                <MudOverlay Visible="@searchFilterOpen" OnClick="CloseSearchFilter" ZIndex="1100" />
+                                <MudPopover Open="@searchFilterOpen" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="pa-2">
+                                    <MudTextField T="string" Value="searchKeyword" ValueChanged="Search" Placeholder="Filter by model name" id="edge-model-search-keyword"
+                                                  Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" AutoFocus="true"
+                                                  Immediate="true" DebounceInterval="400" Style="min-width: 250px;" />
+                                </MudPopover>
+                            </div>
+                        </div>
+                    </MudTh>
                     <MudTh Style="text-align: center"><MudTableSortLabel SortBy="new Func<IoTEdgeModelListItem, object>(x => x.Description)" id="DescriptionLabel">Description</MudTableSortLabel></MudTh>
                     <MudTh Style="text-align: center">Details</MudTh>
                     <MudTh Style="text-align: center">Delete</MudTh>
@@ -103,6 +116,8 @@
     private readonly int[] pageSizeOptions = { 3, 5, 10 };
 
     private string searchKeyword = string.Empty;
+    private bool searchFilterOpen;
+    private bool isTableLoading;
 
     protected override async Task OnInitializedAsync()
     {
@@ -118,7 +133,7 @@
     {
         try
         {
-            IsLoading = true;
+            isTableLoading = true;
             EdgeModelList = await EdgeModelService.GetIoTEdgeModelList(new EdgeModelFilter
             {
                 Keyword = searchKeyword
@@ -130,13 +145,17 @@
         }
         finally
         {
-            IsLoading = false;
+            isTableLoading = false;
         }
     }
 
+    private void ToggleSearchFilter() => this.searchFilterOpen = !this.searchFilterOpen;
+
+    private void CloseSearchFilter() => this.searchFilterOpen = false;
+
     private async Task Search(string searchKeyword)
     {
-        this.searchKeyword = searchKeyword;
+        this.searchKeyword = searchKeyword ?? string.Empty;
 
         await LoadEdgeModels();
     }

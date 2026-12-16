@@ -35,7 +35,7 @@ namespace IoTHub.Portal.Infrastructure.Services
         }
 
         public async Task<PaginatedResult<DeviceListItem>> GetDevices(string searchText = null, bool? searchStatus = null, bool? searchState = null, int pageSize = 10,
-            int pageNumber = 0, string[] orderBy = null, Dictionary<string, string> tags = default, string modelId = null, List<string> labels = default, string layerId = null)
+            int pageNumber = 0, string[] orderBy = null, Dictionary<string, string> tags = default, List<string> modelIds = null, List<string> labels = default, string layerId = null)
         {
             var deviceListFilter = new DeviceListFilter
             {
@@ -45,7 +45,7 @@ namespace IoTHub.Portal.Infrastructure.Services
                 Keyword = searchText,
                 OrderBy = orderBy,
                 Tags = GetSearchableTags(tags),
-                ModelId = modelId,
+                ModelIds = modelIds?.Where(id => !string.IsNullOrWhiteSpace(id)).ToList() ?? new List<string>(),
                 Labels = labels,
                 LayerId = layerId
             };
@@ -68,9 +68,9 @@ namespace IoTHub.Portal.Infrastructure.Services
                     value.Name.Equals(keyValuePair.Key) && value.Value.Equals(keyValuePair.Value)));
             }
 
-            if (!string.IsNullOrWhiteSpace(deviceListFilter.ModelId))
+            if (deviceListFilter.ModelIds.Count > 0)
             {
-                devicePredicate = devicePredicate.And(device => device.DeviceModelId.Equals(deviceListFilter.ModelId));
+                devicePredicate = devicePredicate.And(device => deviceListFilter.ModelIds.Contains(device.DeviceModelId));
             }
 
             deviceListFilter.Labels?.ForEach(label =>
@@ -80,9 +80,7 @@ namespace IoTHub.Portal.Infrastructure.Services
 
             var ordering = deviceListFilter.OrderBy?.Any() == true ? string.Join(",", deviceListFilter.OrderBy) : null;
 
-            var query = this.portalDbContext.Devices
-                .Where(devicePredicate)
-                .OrderBy(!string.IsNullOrWhiteSpace(ordering) ? ordering : nameof(IDevice.Id))
+            var query = NameOrdering.Apply(this.portalDbContext.Devices.Where(devicePredicate), ordering)
                 .Include(device => device.Labels);
 
             var resultCount = await query

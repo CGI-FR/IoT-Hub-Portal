@@ -9,6 +9,11 @@ namespace IoTHub.Portal.Infrastructure.Repositories
         {
         }
 
+        protected override IOrderedQueryable<DeviceModel> OrderQuery(IQueryable<DeviceModel> query, string? ordering)
+        {
+            return NameOrdering.Apply(query, ordering);
+        }
+
         public async Task<DeviceModel?> GetByNameAsync(string modelName)
         {
             return await this.context.Set<DeviceModel>()

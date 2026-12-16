@@ -248,10 +248,9 @@ This feature serves as the foundation for device lifecycle management, providing
   - Displays warning about irreversibility
   - Simple modal with cancel and delete actions
 
-- `src/IoTHub.Portal.Client/Components/DeviceModels/DeviceModelSearch.razor` (Lines 1-39)
-  - Search panel component with expansion panel
-  - Single text field for searching name or description
-  - Search and reset buttons
+- `src/IoTHub.Portal.Client/Pages/DeviceModels/DeviceModelListPage.razor`
+  - The search panel was replaced by a filter row above the table column headers
+  - Single text field for searching name or description, applied while typing
 
 ### Data Transfer Objects
 

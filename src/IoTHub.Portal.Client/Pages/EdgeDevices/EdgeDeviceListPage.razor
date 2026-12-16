@@ -6,77 +6,9 @@
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
 @inject IEdgeDeviceClientService EdgeDeviceClientService
-@inject IEdgeModelClientService EdgeModelClientService
 
 <AuthorizedContent IsLoading="@IsLoading" IsAuthorized="@IsAuthorized">
     <MudGrid>
-        <MudItem xs="12">
-            <MudExpansionPanels>
-                <MudExpansionPanel Text="Search panel">
-                    <MudGrid>
-                        <MudItem xs="12" md="6">
-                            <MudTextField @bind-Value="searchModel.DeviceId" Placeholder="Name"></MudTextField>
-                        </MudItem>
-
-                        <MudItem xs="12" md="6">
-                            <MudSelect T="LabelDto" Label="Labels" MultiSelection="true" @bind-SelectedValues="selectedLabels"
-                                       MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))"
-                                       Variant="Variant.Outlined">
-                                @foreach (var label in labels)
-                                {
-                                    <MudSelectItem T="LabelDto" Value="@label">
-                                        <MudChip Text="@label.Name" Color="Color.Primary" Style="@($"background-color: {label.Color};")" />
-                                    </MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-
-                        <MudItem xs="12" md="6">
-                            <MudAutocomplete T="IoTEdgeModelListItem"
-                                             id="@nameof(IoTEdgeModelListItem.ModelId)"
-                                             @bind-Value="edgeModel"
-                                             SearchFunc="@Search"
-                                             Label="Model"
-                                             Dense=true
-                                             For=@(() => this.edgeModel)
-                                             Variant="Variant.Outlined"
-                                             ToStringFunc="@(x => x?.Name)"
-                                             ResetValueOnEmptyText=true
-                                             Immediate=true
-                                             Clearable=true
-                                             CoerceText=true
-                                             CoerceValue=false>
-                                <ItemTemplate>
-                                    @context.Name
-                                    <MudText Typo="Typo.subtitle1" Class="mud-input-helper-text">
-                                        @((!string.IsNullOrEmpty(@context.Description) && @context.Description.Length > 100) ? @context.Description.Substring(0, 100) + "..." : @context.Description)
-                                    </MudText>
-                                </ItemTemplate>
-                            </MudAutocomplete>
-                        </MudItem>
-                        <MudItem sm="12" md="6">
-                            <MudText>Status</MudText>
-                            <MudRadioGroup @bind-SelectedOption="@searchModel.Status" Style="display:flex;align-items:baseline">
-                                <MudItem md="4" sm="12">
-                                    <MudRadio Option=@("true") Color="Color.Primary">Connected</MudRadio>
-                                </MudItem>
-                                <MudItem md="4" sm="12">
-                                    <MudRadio Option=@("false") Color="Color.Primary">Disconnected</MudRadio>
-                                </MudItem>
-                                <MudItem md="4" sm="12">
-                                    <MudRadio Option=@("true") Color="Color.Secondary">All</MudRadio>
-                                </MudItem>
-                            </MudRadioGroup>
-                        </MudItem>
-                        <MudItem xs="12" Class="pb-4 pl-4">
-                            <MudButton id="searchFilterButton" Variant="Variant.Outlined" Color="Color.Success" Class="ml-auto" OnClick="Search">Search</MudButton>
-                            <MudButton id="reset" Variant="Variant.Outlined" Color="Color.Primary" Class="ml-4" OnClick="ResetFilter">Reset</MudButton>
-                        </MudItem>
-                    </MudGrid>
-                </MudExpansionPanel>
-            </MudExpansionPanels>
-        </MudItem>
-
         <MudItem xs="12">
             <MudTable T="IoTEdgeListItem" ServerData=@LoadItems
                       Dense=true Hover=true Bordered=true Striped=true
@@ -110,7 +42,23 @@
                 </ToolBarContent>
                 <HeaderContent>
                     <MudTh></MudTh>
-                    <MudTh><MudTableSortLabel SortLabel="Id" T="IoTEdgeListItem" id="sortDeviceId">Device ID</MudTableSortLabel></MudTh>
+                    <MudTh>
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                            <MudTableSortLabel SortLabel="Id" T="IoTEdgeListItem" id="sortDeviceId">Device ID</MudTableSortLabel>
+                            <div style="position: relative; margin-left: auto;" @onclick:stopPropagation="true">
+                                <MudTooltip Text="Filter by device name">
+                                    <MudIconButton id="searchFilterButton" Icon="@Icons.Material.Filled.FilterAlt" Size="Size.Small"
+                                                   Color="@(string.IsNullOrEmpty(searchText) ? Color.Default : Color.Primary)" OnClick="ToggleSearchFilter" />
+                                </MudTooltip>
+                                <MudOverlay Visible="@searchFilterOpen" OnClick="CloseSearchFilter" ZIndex="1100" />
+                                <MudPopover Open="@searchFilterOpen" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="pa-2">
+                                    <MudTextField T="string" Value="searchText" ValueChanged="OnSearchTextChanged" Placeholder="Filter by device name" id="searchText"
+                                                  Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" AutoFocus="true"
+                                                  Immediate="true" DebounceInterval="400" Style="min-width: 250px;" />
+                                </MudPopover>
+                            </div>
+                        </div>
+                    </MudTh>
                     <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="IsEnabled" T="IoTEdgeListItem">Connected</MudTableSortLabel></MudTh>
                     <MudTh Style="text-align: center"><MudTableSortLabel SortLabel="NbDevices" T="IoTEdgeListItem">Connected leaf devices</MudTableSortLabel></MudTh>
                     <MudTh Style="text-align: center">See details</MudTh>
@@ -129,7 +77,7 @@
                             <MudText Class="pl-2" Typo="Typo.caption" Style="@($"color:{Theme.CurrentTheme.Palette.GrayLight};")" Inline="true">@context.DeviceId</MudText>
                         </MudItem>
                         <MudItem>
-                            <Labels Items="@context.Labels" SearchedLabels="@labels" />
+                            <Labels Items="@context.Labels" />
                         </MudItem>
                     </MudTd>
                     <MudTd DataLabel="Status" Style="text-align: center">
@@ -183,43 +131,30 @@
     public Error Error { get; set; } = default!;
 
     private MudTable<IoTEdgeListItem> table = default!;
-    private SearchModel searchModel = new();
-
-    private List<IoTEdgeModelListItem> edgeModelList = new List<IoTEdgeModelListItem>();
-    private IoTEdgeModelListItem _edgeModel = default!;
-    public IoTEdgeModelListItem edgeModel
-    {
-        get => _edgeModel;
-        set
-        {
-            Task.Run(async () => await ChangeModel(value));
-        }
-    }
-
-    private IEnumerable<LabelDto> labels = new List<LabelDto>();
-    private IEnumerable<LabelDto> selectedLabels = new List<LabelDto>();
+    private string searchText = string.Empty;
+    private bool searchFilterOpen;
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
 
-        try
-        {
-            edgeModelList = await EdgeModelClientService.GetIoTEdgeModelList();
-            labels = await EdgeDeviceClientService.GetAvailableLabels();
-
-            // Check if user has write permission for conditional UI elements
-            canWrite = await HasPermissionAsync(PortalPermissions.EdgeDeviceWrite);
-        }
-        catch (ProblemDetailsException exception)
-        {
-            Error?.ProcessProblemDetails(exception);
-        }
+        // Check if user has write permission for conditional UI elements
+        canWrite = await HasPermissionAsync(PortalPermissions.EdgeDeviceWrite);
     }
 
     private void Search()
     {
         table.ReloadServerData();
+    }
+
+    private void ToggleSearchFilter() => this.searchFilterOpen = !this.searchFilterOpen;
+
+    private void CloseSearchFilter() => this.searchFilterOpen = false;
+
+    private async Task OnSearchTextChanged(string value)
+    {
+        this.searchText = value ?? string.Empty;
+        await table.ReloadServerData();
     }
 
     private void Refresh()
@@ -243,12 +178,7 @@
                     break;
             }
 
-            var uri = $"api/edge/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchModel.DeviceId)}&searchStatus={searchModel.Status}&orderBy={orderBy}&modelId={this.edgeModel?.ModelId}";
-
-            foreach (var label in selectedLabels)
-            {
-                uri += $"&labels={label.Name}";
-            }
+            var uri = $"api/edge/devices?pageNumber={state.Page}&pageSize={state.PageSize}&searchText={HttpUtility.UrlEncode(searchText)}&orderBy={orderBy}";
 
             var result = await EdgeDeviceClientService.GetDevices(uri);
 
@@ -270,15 +200,6 @@
         }
     }
 
-    private void ResetFilter()
-    {
-        searchModel = new SearchModel();
-        edgeModel = new IoTEdgeModelListItem();
-        selectedLabels = new List<LabelDto>();
-
-        Search();
-    }
-
     private void RedirectToCreatePage() => NavigationManager.NavigateTo("/edge/devices/new");
 
     public async Task ShowDeleteDialog(IoTEdgeListItem gateway)
@@ -298,41 +219,5 @@
     private void GoToDetails(IoTEdgeListItem item)
     {
         NavigationManager.NavigateTo($"/edge/devices/{item.DeviceId}");
-    }
-
-    /// <summary>
-    /// Allows to autocomplete the Device Model field in the form.
-    /// </summary>
-    /// <param name="value">Text entered in the field</param>
-    /// <returns>Item of the device model list that matches the user's value</returns>
-    public async Task<IEnumerable<IoTEdgeModelListItem>> Search(string value)
-    {
-        // In real life use an asynchronous function for fetching data from an api.
-        await Task.Delay(0);
-
-        // if text is null or empty, show complete list
-        if (string.IsNullOrEmpty(value))
-            return edgeModelList;
-
-        return edgeModelList
-                    .Where(x => x.Name.Contains(value, StringComparison.InvariantCultureIgnoreCase));
-    }
-
-    public async Task ChangeModel(IoTEdgeModelListItem edgeModel)
-    {
-
-        this._edgeModel = edgeModel;
-
-        if (edgeModel == null || string.IsNullOrWhiteSpace(edgeModel.ModelId))
-        {
-            return;
-        }
-
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private string GetMultiSelectionText(List<string> selectedValues)
-    {
-        return $"{selectedValues.Count} label{(selectedValues.Count > 1 ? "s have" : " has")} been selected";
     }
 }

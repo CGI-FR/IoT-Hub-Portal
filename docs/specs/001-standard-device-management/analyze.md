@@ -187,7 +187,7 @@ This feature serves as the foundation for IoT device lifecycle management, provi
 ### Device Management
 
 - `GET /api/devices` - Get paginated device list
-  - Query parameters: searchText, searchStatus, searchState, pageSize, pageNumber, orderBy[], modelId, labels[], tag.*
+  - Query parameters: searchText, searchStatus, searchState, pageSize, pageNumber, orderBy[], modelId (repeatable, multiple models), labels[], tag.*
   - Returns: PaginationResult<DeviceListItem>
   - Authorization: device:read
 

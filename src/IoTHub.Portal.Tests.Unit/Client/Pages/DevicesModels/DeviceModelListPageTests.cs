@@ -215,7 +215,7 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
         }
 
         [Test]
-        public void ClickOnSearchShouldSearchDeviceModels()
+        public void TypingInSearchFilterShouldSearchDeviceModels()
         {
             // Arrange
             var expectedSearchText = Fixture.Create<string>();
@@ -239,18 +239,21 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
                 }
             });
 
+            var popoverProvider = RenderComponent<MudPopoverProvider>();
             var cut = RenderComponent<DeviceModelListPage>();
 
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(2));
-            cut.WaitForElement("#searchText").Change(expectedSearchText);
+            var table = cut.FindComponent<MudTable<DeviceModelDto>>().Instance;
 
             // Act
-            cut.WaitForElement("#searchButton").Click();
+            cut.WaitForElement("#searchFilterButton").Click();
+            popoverProvider.WaitForElement("#searchText").Input(expectedSearchText);
 
             // Assert
             cut.WaitForAssertion(() => cut.Markup.Should().NotContain("Loading..."));
             cut.WaitForAssertion(() => cut.FindAll("table tbody tr").Count.Should().Be(1));
+            _ = cut.FindComponent<MudTable<DeviceModelDto>>().Instance.Should().BeSameAs(table);
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -283,6 +286,8 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
 
             // Assert
             cut.WaitForAssertion(() => Assert.AreEqual(3, cut.FindAll("tr").Count));
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Description asc".Equals(x.OrderBy.First()))), Times.Once));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 
@@ -313,11 +318,18 @@ namespace IoTHub.Portal.Tests.Unit.Client.Pages.DevicesModels
 
             var cut = RenderComponent<DeviceModelListPage>();
 
+            // Assert initial ordering before changing the sort.
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Name asc".Equals(x.OrderBy.First()))), Times.Once));
+
             // Act
+            cut.WaitForElement("#NameLabel").Click();
             cut.WaitForElement("#NameLabel").Click();
             cut.WaitForElement("#NameLabel").Click();
 
             // Assert
+            cut.WaitForAssertion(() => this.mockDeviceModelsClientService.Verify(service =>
+                service.GetDeviceModelsAsync(It.Is<DeviceModelFilter>(x => "Name asc".Equals(x.OrderBy.First()))), Times.Exactly(2)));
             cut.WaitForAssertion(() => MockRepository.VerifyAll());
         }
 

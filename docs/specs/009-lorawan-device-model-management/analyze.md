@@ -248,8 +248,8 @@ This feature serves as the foundation for LoRaWAN device lifecycle management, p
     - RX1 datarate offset and RX2 datarate settings
   - Uses MudBlazor expansion panels for organized configuration sections
 
-- `src/IoTHub.Portal.Client/Components/DeviceModels/DeviceModelSearch.razor`
-  - Search component for filtering device models by name/description
+- `src/IoTHub.Portal.Client/Pages/DeviceModels/DeviceModelListPage.razor`
+  - Filter row above the table headers for filtering device models by name/description
 
 ### Data Transfer Objects
 
