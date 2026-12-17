@@ -5,17 +5,22 @@ on:
       version_to_delete:
         description: 'Version to delete'
         required: true
+permissions:
+  contents: read
+
 jobs:
   delete-documentation-version:
     name: Delete Documentation Version
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # mike pushes the documentation branch
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v5.6.0
         with:
           python-version: 3.x
       - name: Install dependencies

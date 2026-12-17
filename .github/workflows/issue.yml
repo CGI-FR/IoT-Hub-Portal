@@ -5,6 +5,9 @@ on:
     types:
       - opened
 
+permissions:
+  contents: read
+
 jobs:
   add-to-project:
     name: Add issue to project
@@ -12,10 +15,11 @@ jobs:
     steps:
       - name: Generate app token
         id: generate_app_token
-        uses: tibdex/github-app-token@v2
+        uses: actions/create-github-app-token@v3.4.0
         with:
-          app_id: ${{ secrets.BOT_APP_ID }}
-          private_key: ${{ secrets.BOT_PRIVATE_KEY }}
+          client-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
 
       - uses: actions/add-to-project@v2.0.0
         with:

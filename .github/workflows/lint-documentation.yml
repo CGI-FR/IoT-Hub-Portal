@@ -5,11 +5,16 @@ on:
     paths:
       - 'docs/**'
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   lint-documentation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: DavidAnson/markdownlint-cli2-action@v22
+        with:
+          persist-credentials: false
+      - uses: DavidAnson/markdownlint-cli2-action@v22.0.0
         with:
           globs: 'docs/**/*.md'

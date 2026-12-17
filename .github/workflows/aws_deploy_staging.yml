@@ -5,6 +5,9 @@ on:
     branches: [ main, main-vnext ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build and push to ECR
@@ -15,13 +18,12 @@ jobs:
       aws_public_registry: ${{ steps.login-ecr-public.outputs.registry }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - id: docker-tag
-        uses: yuya-takeyama/docker-tag-from-github-ref-action@v1
-      
       - name: Configure AWS credentials
         id: aws-credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -30,16 +32,16 @@ jobs:
         
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@v2.2.0
 
       - name: Get a latest Git tag
-        uses: actions-ecosystem/action-get-latest-tag@v1
+        uses: actions-ecosystem/action-get-latest-tag@v1.6.0
         id: get-latest-tag
         with: 
             semver_only: true
 
       - name: Bump the semver version up
-        uses: actions-ecosystem/action-bump-semver@v1
+        uses: actions-ecosystem/action-bump-semver@v1.0.0
         id: bump-semver
         with:
           current_version: ${{ steps.get-latest-tag.outputs.tag }}
@@ -52,7 +54,7 @@ jobs:
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           # list of Docker images to use as base name for tags
           images: |
@@ -83,10 +85,12 @@ jobs:
       name: AWS Staging
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
   
       - name: Configure AWS credentials
         id: aws-credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -94,7 +98,7 @@ jobs:
 
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@v2.2.0
 
       - name: Set outputs
         id: git_sha
@@ -102,7 +106,7 @@ jobs:
 
       - name: Deploy to App Runner Image
         id: deploy-apprunner
-        uses: awslabs/amazon-app-runner-deploy@main
+        uses: awslabs/amazon-app-runner-deploy@v2.5.2
         env:
           ASPNETCORE_ENVIRONMENT: Development
           CLOUDPROVIDER: AWS

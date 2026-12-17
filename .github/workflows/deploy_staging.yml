@@ -13,6 +13,9 @@ env:
   registry_name: cgigeiotdemoacr.azurecr.io
   image_name: iothub-portal
 
+permissions:
+  contents: read
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "build"
@@ -27,9 +30,8 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7.0.1
-
-      - id: docker-tag
-        uses: yuya-takeyama/docker-tag-from-github-ref-action@v1
+        with:
+          persist-credentials: false
 
       - name: Docker Login
         # You may pin to the exact commit or the version.
@@ -40,13 +42,13 @@ jobs:
           password:  ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Get a latest Git tag
-        uses: actions-ecosystem/action-get-latest-tag@v1
+        uses: actions-ecosystem/action-get-latest-tag@v1.6.0
         id: get-latest-tag
         with: 
             semver_only: true
 
       - name: Bump the semver version up
-        uses: actions-ecosystem/action-bump-semver@v1
+        uses: actions-ecosystem/action-bump-semver@v1.0.0
         id: bump-semver
         with:
           current_version: ${{ steps.get-latest-tag.outputs.tag }}
@@ -59,7 +61,7 @@ jobs:
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@v6.2.0
         with:
           # list of Docker images to use as base name for tags
           images: |
@@ -92,6 +94,6 @@ jobs:
       name: Staging
     steps:
       - name: curl
-        uses: wei/curl@master
+        uses: wei/curl@v1.1.1
         with:
           args: -X POST "https://${{ secrets.PORTAL_DEPLOY_HOOK_USERNAME }}:${{ secrets.PORTAL_DEPLOY_HOOK_PASSWORD }}@${{ secrets.PORTAL_DEPLOY_HOOK_SCM_HOSTNAME }}/docker/hook" -H '' -d ''
