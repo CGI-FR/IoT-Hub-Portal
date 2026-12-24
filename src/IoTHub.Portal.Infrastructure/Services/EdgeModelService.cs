@@ -272,7 +272,7 @@ namespace IoTHub.Portal.Infrastructure.Services
 
             if (this.config.CloudProvider.Equals(CloudProviders.Azure, StringComparison.Ordinal))
             {
-                var edgeConfig = this.configService.GetIoTEdgeConfigurations().Result.FirstOrDefault(x => x.Id.StartsWith(edgeModelId, StringComparison.Ordinal));
+                var edgeConfig = (await this.configService.GetIoTEdgeConfigurations()).FirstOrDefault(x => x.Id.StartsWith(edgeModelId, StringComparison.Ordinal));
 
                 if (edgeConfig != null)
                 {
